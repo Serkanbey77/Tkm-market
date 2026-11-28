@@ -1,266 +1,528 @@
 <!DOCTYPE html>
-<html lang="tk">
+<html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Satmak — TKM Market</title>
+  <title>TKM Market — İlan / Hesap Ekle</title>
   <link rel="stylesheet" href="assets/tkm.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .tkm-sell-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px 14px 96px;
+    }
+    .tkm-sell-card {
+      background: rgba(20, 27, 48, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+    }
+    .tkm-sell-title {
+      margin: 0 0 10px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .tkm-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .tkm-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .tkm-field {
+      margin-bottom: 11px;
+    }
+    .tkm-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      opacity: 0.9;
+    }
+    .tkm-field input,
+    .tkm-field select,
+    .tkm-field textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(11, 15, 29, 0.85);
+      color: #f8fafc;
+      font-size: 14px;
+      font-family: inherit;
+      box-sizing: border-box;
+    }
+    .tkm-field textarea {
+      min-height: 84px;
+      resize: vertical;
+    }
+    .tkm-spec-box {
+      background: rgba(37, 99, 235, 0.08);
+      border: 1px solid rgba(96, 165, 250, 0.28);
+      border-radius: 14px;
+      padding: 13px;
+      margin-bottom: 12px;
+    }
+    .tkm-spec-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(96, 165, 250, 0.18);
+      color: #93c5fd;
+      margin-bottom: 10px;
+    }
+    .tkm-fee-summary {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 13px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .tkm-fee-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .tkm-fee-row:last-child {
+      margin-bottom: 0;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+      font-weight: 800;
+      color: #4ade80;
+    }
+    .tkm-submit-btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #2563eb);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tkm-submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .tkm-preview-imgs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .tkm-preview-imgs img {
+      width: 72px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .tkm-status-msg {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+  </style>
 </head>
 <body>
   <div id="playerok-shell"></div>
 
-  <main class="page-wrap">
-    <div class="panel">
-      <h2 id="form-heading">Täze Hasap / Haryt / Kurs Ýerleşdir</h2>
-      <p class="muted">Oýun, programma ýa-da Trading Kurs saýlaň; hasap satylýan bolsa login/paroly giriziň.</p>
-
-      <div class="form-grid">
-        <div class="field">
-          <label>Ady</label>
-          <input id="p-title" type="text" placeholder="Mysal: PUBG Hasap / TikTok 1000 İzlenme" />
-        </div>
-        <div class="field">
-          <label>Oýun / Programa / Kurs</label>
-          <select id="p-platform" onchange="syncSubcatOptions()"></select>
-        </div>
-        <div class="field">
-          <label>Bölüm (Alt kategoriýa)</label>
-          <select id="p-subcat"></select>
-        </div>
-        <div class="field">
-          <label>Baha (TMT)</label>
-          <input id="p-price" type="number" step="0.01" placeholder="250" />
-        </div>
-        <div class="field">
-          <label>Deňeşdirme bahasy (TMT)</label>
-          <input id="p-compare" type="number" step="0.01" placeholder="300" />
-        </div>
-        <div class="field">
-          <label>Satyjy ady</label>
-          <input id="p-seller" type="text" oninput="this.dataset.edited='1'" />
-        </div>
-        <div class="field">
-          <label>Suratlar (birnäçe saýlap bolýar)</label>
-          <input id="p-files" type="file" accept="image/*" multiple />
-          <div class="preview-list" id="p-preview"></div>
-        </div>
-      </div>
-
-      <div class="escrow-box">
-        <h3>Gizlin Hasap Giriş Maglumatlary</h3>
-        <p class="muted">Diňe satyn alan ulanyja açylýar.</p>
-        <div class="form-grid">
-          <div class="field">
-            <label>Hasap Ady / Login</label>
-            <input id="p-login" type="text" placeholder="username ýa-da e-mail" />
+  <main class="tkm-sell-wrap">
+    <form id="tkmSellForm" onsubmit="handlePublishListing(event)">
+      <!-- 1. Platform ve Alt Kategori -->
+      <section class="tkm-sell-card">
+        <h1 class="tkm-sell-title">⚡ Oyun / Uygulama İlanı Oluştur</h1>
+        <div class="tkm-grid-2">
+          <div class="tkm-field">
+            <label for="sellPlatform">Oyun veya Uygulama</label>
+            <select id="sellPlatform" onchange="onPlatformChange()"></select>
           </div>
-          <div class="field">
-            <label>Hasap Paroly</label>
-            <input id="p-pass" type="text" placeholder="••••••••" />
-          </div>
-          <div class="field">
-            <label>Goşmaça Maglumat (2FA / Poçta)</label>
-            <input id="p-extra" type="text" placeholder="Mysal: Poçta bilen berilýär" />
+          <div class="tkm-field">
+            <label for="sellSubcat">Alt Kategori / Tür</label>
+            <select id="sellSubcat"></select>
           </div>
         </div>
-      </div>
 
-      <div class="field" style="margin-top:12px;">
-        <label>Düşündiriş</label>
-        <textarea id="p-desc" rows="2" placeholder="Gysgaça maglumat..."></textarea>
-      </div>
+        <div class="tkm-grid-2">
+          <div class="tkm-field">
+            <label for="sellDeliveryType">Teslimat / Erişim Tipi</label>
+            <select id="sellDeliveryType">
+              <option value="Tam Erişim (E-posta + Şifre)">Tam Erişim (E-posta + Şifre)</option>
+              <option value="Bağlantısız / Güvenli Devir">Bağlantısız / Güvenli Devir</option>
+              <option value="ID / Kullanıcı Adı ile Teslim">ID / Kullanıcı Adı ile Teslim</option>
+              <option value="Kod / Anahtar / Abonelik">Kod / Anahtar / Abonelik</option>
+            </select>
+          </div>
+          <div class="tkm-field">
+            <label for="sellSellerName">Satıcı Adı</label>
+            <input type="text" id="sellSellerName" placeholder="Satıcı kullanıcı adı" required />
+          </div>
+        </div>
+      </section>
 
-      <div class="btn-row">
-        <button class="btn btn-main" id="save-btn" type="button" style="flex:1;">Ýerleşdir</button>
-        <button class="btn btn-soft" id="cancel-btn" type="button" style="display:none;" onclick="resetForm()">Ýatyr</button>
-      </div>
-    </div>
+      <!-- 2. Seçilen Oyun veya Uygulamaya Özel Dinamik Alanlar -->
+      <section class="tkm-sell-card">
+        <h2 class="tkm-sell-title">🎯 Platforma Özel Detaylar</h2>
+        <div class="tkm-spec-box" id="dynamicPlatformFields"></div>
+      </section>
 
-    <div class="panel">
-      <h3>Meniň Harytlarym</h3>
-      <div id="seller-list"></div>
-    </div>
+      <!-- 3. İlan Başlığı, Açıklama, Fiyat ve Görseller -->
+      <section class="tkm-sell-card">
+        <h2 class="tkm-sell-title">📝 İlan Bilgileri, Fiyat ve Görseller</h2>
+
+        <div class="tkm-field">
+          <label for="sellTitle">İlan Başlığı</label>
+          <input type="text" id="sellTitle" placeholder="Kısa ve net ilan başlığı girin" required />
+        </div>
+
+        <div class="tkm-field">
+          <label for="sellDesc">İlan Açıklaması</label>
+          <textarea id="sellDesc" placeholder="Hesabın/ürünün tüm önemli detaylarını yazın..."></textarea>
+        </div>
+
+        <div class="tkm-grid-2">
+          <div class="tkm-field">
+            <label for="sellPrice">Satış Fiyatı (TMT)</label>
+            <input type="number" id="sellPrice" min="1" step="0.01" placeholder="Örn: 120" oninput="updateFeeSummary()" required />
+          </div>
+          <div class="tkm-field">
+            <label for="sellComparePrice">Piyasa Karşılaştırma Fiyatı (TMT - Opsiyonel)</label>
+            <input type="number" id="sellComparePrice" min="0" step="0.01" placeholder="Örn: 150" />
+          </div>
+        </div>
+
+        <div class="tkm-fee-summary">
+          <div class="tkm-fee-row">
+            <span>Satış Fiyatı:</span>
+            <strong id="sumGross">0.00 TMT</strong>
+          </div>
+          <div class="tkm-fee-row">
+            <span>Platform Hizmet Komisyonu (%5):</span>
+            <strong id="sumFee">0.00 TMT</strong>
+          </div>
+          <div class="tkm-fee-row">
+            <span>Net Kazancınız:</span>
+            <strong id="sumNet">0.00 TMT</strong>
+          </div>
+        </div>
+
+        <div class="tkm-field">
+          <label for="sellImages">İlan Görselleri (Birden fazla seçebilirsiniz)</label>
+          <input type="file" id="sellImages" accept="image/*" multiple onchange="previewSelectedImages(event)" />
+          <div class="tkm-preview-imgs" id="sellImgPreview"></div>
+        </div>
+      </section>
+
+      <!-- 4. Alıcı Satın Aldıktan Sonra Açılacak Gizli Teslimat Bilgileri -->
+      <section class="tkm-sell-card">
+        <h2 class="tkm-sell-title">🔐 Satın Alım Sonrası Açılacak Gizli Teslim Verisi</h2>
+        <p class="muted" style="margin:0 0 10px; font-size:12px;">
+          Bu alanlar ilan kartında herkese açık görünmez; yalnızca ödemeyi geçen siparişlerde alıcıya açılır.
+        </p>
+
+        <div class="tkm-grid-2">
+          <div class="tkm-field">
+            <label for="secretLogin">Hesap / Kullanıcı / E-posta / ID</label>
+            <input type="text" id="secretLogin" placeholder="Giriş bilgisi veya ID" />
+          </div>
+          <div class="tkm-field">
+            <label for="secretPassword">Şifre / Kod / Anahtar</label>
+            <input type="text" id="secretPassword" placeholder="Şifre veya aktivasyon kodu" />
+          </div>
+        </div>
+
+        <div class="tkm-field">
+          <label for="secretExtra">Ek Güvenlik / Devir Notu</label>
+          <input type="text" id="secretExtra" placeholder="2FA yedek kod, bağlantı notu vb." />
+        </div>
+
+        <button type="submit" class="tkm-submit-btn" id="publishBtn">İlanı Yayınla</button>
+        <div class="tkm-status-msg" id="publishStatus"></div>
+      </section>
+    </form>
   </main>
 
   <script src="assets/tkm.js"></script>
   <script>
-    mountPlayerokShell("sell", "");
-    let items = [];
-    let editId = null;
-    let editImgs = [];
-    let filesPicked = [];
+    if (typeof mountPlayerokShell === "function") {
+      mountPlayerokShell("sell", "", true);
+    }
+
+    // Her oyuna ve uygulamaya özel alan tanımları
+    const PLATFORM_CUSTOM_FIELDS = {
+      "pubg-mobile": [
+        { id: "pm_level", label: "Hesap Seviyesi", type: "text", placeholder: "Örn: 76 Seviye" },
+        { id: "pm_guns", label: "Yükseltilebilir Silah Sayısı", type: "text", placeholder: "Örn: 9 Yükseltilebilir (M416 Buz 7 Sv)" },
+        { id: "pm_vehicles", label: "Araç / X-Suit / Destansı", type: "text", placeholder: "Örn: 2 Spor Araç, 1 X-Suit, 85 Destansı" },
+        { id: "pm_links", label: "Bağlantılar (E-posta / Sosyal)", type: "text", placeholder: "Örn: Temiz E-posta + Twitter bağlı" },
+        { id: "pm_uc", label: "Mevcut UC Miktarı", type: "text", placeholder: "Örn: 420 UC" }
+      ],
+      "pubg-mobile-korea": [
+        { id: "pmk_level", label: "Hesap Seviyesi", type: "text", placeholder: "Örn: 72 Seviye" },
+        { id: "pmk_guns", label: "Yükseltilebilir Silah / Kostüm", type: "text", placeholder: "Örn: Yükseltilebilir silah ve özel setler" },
+        { id: "pmk_links", label: "Bağlantı Bilgisi", type: "text", placeholder: "Örn: E-posta bağlı" },
+        { id: "pmk_uc", label: "UC / Kredi Durumu", type: "text", placeholder: "Örn: 250 UC" }
+      ],
+      "clash-of-clans": [
+        { id: "coc_th", label: "Belediye Binası (TH) Seviyesi", type: "text", placeholder: "Örn: TH 16" },
+        { id: "coc_heroes", label: "Kahraman & Savunma Durumu", type: "text", placeholder: "Örn: Kral 90, Kraliçe 95, Koruyucu 70" },
+        { id: "coc_gems", label: "Elmas / Mücevher Miktarı", type: "text", placeholder: "Örn: 3.400 Elmas" },
+        { id: "coc_bind", label: "Supercell ID / Bağlantı", type: "text", placeholder: "Örn: Değiştirilebilir / Temiz" }
+      ],
+      "gta-5": [
+        { id: "gta_platform", label: "Platform (PC / PS5 / Xbox)", type: "text", placeholder: "Örn: PC (Social Club / Steam)" },
+        { id: "gta_cash", label: "Nakit / Banka / Mal Varlığı", type: "text", placeholder: "Örn: 250M$, Agency, Kosatka, Nightclub" },
+        { id: "gta_rank", label: "Karakter Seviyesi", type: "text", placeholder: "Örn: 185 Seviye" }
+      ],
+      "minecraft": [
+        { id: "mc_edition", label: "Sürüm / Hesap Türü", type: "text", placeholder: "Örn: Java + Bedrock Edition" },
+        { id: "mc_extras", label: "Pelerin / Sunucu / Realm Bilgisi", type: "text", placeholder: "Örn: Özel pelerin veya sunucu yetkisi" }
+      ],
+      "roblox": [
+        { id: "rbx_stats", label: "Hesap Seviyesi / Yaş", type: "text", placeholder: "Örn: 2019 Hesap, Envante dolu" },
+        { id: "rbx_robux", label: "Robux / Eşya Değeri", type: "text", placeholder: "Örn: 1.500 Robux / Limited" }
+      ],
+      "fortnite": [
+        { id: "fn_skins", label: "Kostüm / Kazma / Dans Sayısı", type: "text", placeholder: "Örn: 140 Kostüm, Savaş Bileti" },
+        { id: "fn_vbucks", label: "V-Bucks / Platform Uyumluluğu", type: "text", placeholder: "Örn: 1.200 V-Bucks, PC/Mobil/Konsol" }
+      ],
+      "rust": [
+        { id: "rust_hours", label: "Oyun Saati / DLC Durumu", type: "text", placeholder: "Örn: 1.200 Saat, DLC paketleri" },
+        { id: "rust_rent", label: "Kiralama / Sunucu Süresi", type: "text", placeholder: "Örn: 7 Günlük veya Kalıcı Hesap" }
+      ],
+      "call-of-duty": [
+        { id: "cod_progress", label: "Seviye / Mythic & Legendary", type: "text", placeholder: "Örn: 250 Sv, Mythic silah ve operatör" },
+        { id: "cod_cp", label: "CP / Bağlantı Bilgisi", type: "text", placeholder: "Örn: Activision + E-posta" }
+      ],
+      "far-cry": [
+        { id: "fc_version", label: "Oyun Sürümü (Far Cry 5 / 6 vb.)", type: "text", placeholder: "Örn: Far Cry 6 Gold Edition" },
+        { id: "fc_platform", label: "Platform", type: "text", placeholder: "Örn: PC / Ubisoft Connect" }
+      ],
+      "fifa": [
+        { id: "fifa_team", label: "Kadro / Seviye / Coins", type: "text", placeholder: "Örn: 89 OVR Kadro, 450K Coins" },
+        { id: "fifa_platform", label: "Platform", type: "text", placeholder: "Örn: PC / PS5 / Xbox" }
+      ],
+      "tiktok": [
+        { id: "tt_followers", label: "Takipçi / Beğeni Sayısı", type: "text", placeholder: "Örn: 45K Takipçi, 1.2M Beğeni" },
+        { id: "tt_niche", label: "Sayfa Konsepti / Bölge", type: "text", placeholder: "Örn: Oyun / Mizah, Organik kitle" },
+        { id: "tt_service", label: "Hizmet / Teslim Detayı", type: "text", placeholder: "Örn: Hesap devri veya izlenme/reklam" }
+      ],
+      "telegram": [
+        { id: "tg_members", label: "Üye / İzlenme / Bot Bilgisi", type: "text", placeholder: "Örn: 12K Kanal Üyesi veya Özel Bot" },
+        { id: "tg_admin", label: "Yönetici / Sahiplik Devri", type: "text", placeholder: "Örn: Kurucu/Admin devri veya reklam" }
+      ],
+      "youtube": [
+        { id: "yt_subs", label: "Abone / İzlenme Saati", type: "text", placeholder: "Örn: 8.5K Abone, 4.000 Saat" },
+        { id: "yt_monet", label: "Para Kazanma Durumu", type: "text", placeholder: "Örn: Açık / Başvuruya hazır" }
+      ],
+      "instagram": [
+        { id: "ig_followers", label: "Takipçi / Etkileşim Oranı", type: "text", placeholder: "Örn: 22K Takipçi, Aktif Reels" },
+        { id: "ig_email", label: "İlk E-posta / Güvenlik Durumu", type: "text", placeholder: "Örn: Kurucu mail mevcut" }
+      ],
+      "exness-account": [
+        { id: "ex_type", label: "MT5 / Hesap İşlem Türü", type: "text", placeholder: "Örn: MT5 Standart / Yatırım & Çekim" },
+        { id: "ex_terms", label: "Komisyon / Şart ve Süre", type: "text", placeholder: "Örn: Şeffaf işlem ve kâr paylaşım detayı" }
+      ],
+      "trading-kurs": [
+        { id: "trd_market", label: "Piyasa Alanı (Kripto / Forex / Altın)", type: "text", placeholder: "Örn: Kripto & XAUUSD Analiz" },
+        { id: "trd_access", label: "Eğitim / Sinyal Erişimi", type: "text", placeholder: "Örn: Ders kayıtları + grup erişimi" }
+      ]
+    };
+
+    const DEFAULT_APP_FIELDS = [
+      { id: "app_plan", label: "Paket / Plan / Lisans Türü", type: "text", placeholder: "Örn: Plus / Pro / Nitro / Game Pass / Lisans" },
+      { id: "app_duration", label: "Süre / Kredi / Bakiye Detayı", type: "text", placeholder: "Örn: 1 Ay / 3 Ay / Sınırsız veya Kredi miktarı" },
+      { id: "app_region", label: "Bölge / Cihaz Uyumluluğu", type: "text", placeholder: "Örn: Global / Tüm cihazlar" }
+    ];
+
+    function getAllCatalogItems() {
+      if (Array.isArray(window.ALL_PLATFORMS) && window.ALL_PLATFORMS.length) {
+        return window.ALL_PLATFORMS;
+      }
+      const g = Array.isArray(window.GAMES_CATALOG) ? window.GAMES_CATALOG : [];
+      const a = Array.isArray(window.APPS_CATALOG) ? window.APPS_CATALOG : [];
+      const e = Array.isArray(window.EXNESS_CATALOG) ? window.EXNESS_CATALOG : [];
+      const c = Array.isArray(window.COURSES_CATALOG) ? window.COURSES_CATALOG : [];
+      return [...g, ...a, ...e, ...c];
+    }
 
     function populatePlatforms() {
-      const sel = document.getElementById("p-platform");
-      sel.innerHTML = ALL_PLATFORMS.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
-      syncSubcatOptions();
-    }
+      const select = document.getElementById("sellPlatform");
+      const items = getAllCatalogItems();
+      select.innerHTML = items.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
 
-    function syncSubcatOptions(chosen) {
-      const plat = findPlatform(document.getElementById("p-platform").value);
-      const subs = getSubcatsForPlatform(plat).filter(x => x !== "Ählisi");
-      const subSel = document.getElementById("p-subcat");
-      subSel.innerHTML = subs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
-      if (chosen && subs.includes(chosen)) subSel.value = chosen;
-    }
-
-    async function loadMine() {
-      try {
-        items = await sbGet("products");
-        setDbPill(true, "Onlaýn");
-      } catch (err) {
-        setDbPill(false, "Ýerli");
+      const params = new URLSearchParams(location.search);
+      const qSlug = params.get("slug");
+      if (qSlug && items.some(x => x.id === qSlug)) {
+        select.value = qSlug;
       }
-      renderMine();
+      onPlatformChange();
     }
 
-    function renderMine() {
-      const el = document.getElementById("seller-list");
-      if (!items.length) { el.innerHTML = `<p class="muted">Heniz haryt ýok.</p>`; return; }
-      el.innerHTML = items.map(p => `
-        <div class="list-row">
-          <div>
-            <span class="chip-cat">${esc(p.platform_name || p.cat || "")}${p.subcat ? " • " + esc(p.subcat) : ""}</span>
-            <strong>${esc(p.title)}</strong>
-            <div class="muted">${Number(p.price_tmt || 0).toLocaleString()} TMT · Hasap: ${p.account_login ? "Bar 🔒" : "Ýok"}</div>
-          </div>
-          <div class="btn-row" style="margin-top:0;">
-            <button class="btn btn-soft" type="button" onclick="editOne(${p.id})">Üýtget</button>
-            <button class="btn btn-del" type="button" onclick="delOne(${p.id})">Poz</button>
-          </div>
+    function onPlatformChange() {
+      const platId = document.getElementById("sellPlatform").value;
+      const plat = typeof findPlatform === "function" ? findPlatform(platId) : getAllCatalogItems().find(x => x.id === platId);
+      const subSelect = document.getElementById("sellSubcat");
+
+      const subs = typeof getSubcatsForPlatform === "function"
+        ? getSubcatsForPlatform(plat)
+        : ["Ählisi", "Hasap"];
+      subSelect.innerHTML = subs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+
+      const fields = PLATFORM_CUSTOM_FIELDS[platId] || DEFAULT_APP_FIELDS;
+      const box = document.getElementById("dynamicPlatformFields");
+      box.innerHTML = `
+        <div class="tkm-spec-badge">${esc(plat ? plat.name : platId)} Özel Alanları</div>
+        <div class="tkm-grid-2">
+          ${fields.map(f => `
+            <div class="tkm-field" style="margin-bottom:8px;">
+              <label for="spec_${esc(f.id)}">${esc(f.label)}</label>
+              <input type="${esc(f.type)}" id="spec_${esc(f.id)}" data-spec-label="${esc(f.label)}" placeholder="${esc(f.placeholder)}" />
+            </div>
+          `).join("")}
         </div>
-      `).join("");
+      `;
     }
 
-    function resetForm() {
-      editId = null;
-      editImgs = [];
-      filesPicked = [];
-      document.getElementById("form-heading").textContent = "Täze Hasap / Haryt / Kurs Ýerleşdir";
-      document.getElementById("save-btn").textContent = "Ýerleşdir";
-      document.getElementById("cancel-btn").style.display = "none";
-      document.getElementById("p-title").value = "";
-      document.getElementById("p-price").value = "";
-      document.getElementById("p-compare").value = "";
-      document.getElementById("p-login").value = "";
-      document.getElementById("p-pass").value = "";
-      document.getElementById("p-extra").value = "";
-      document.getElementById("p-files").value = "";
-      document.getElementById("p-desc").value = "";
-      document.getElementById("p-preview").innerHTML = "";
-      syncSubcatOptions();
+    function updateFeeSummary() {
+      const gross = Math.max(0, parseFloat(document.getElementById("sellPrice").value) || 0);
+      const fee = Number((gross * 0.05).toFixed(2));
+      const net = Number((gross - fee).toFixed(2));
+      document.getElementById("sumGross").textContent = `${gross.toFixed(2)} TMT`;
+      document.getElementById("sumFee").textContent = `${fee.toFixed(2)} TMT`;
+      document.getElementById("sumNet").textContent = `${net.toFixed(2)} TMT`;
     }
 
-    function editOne(id) {
-      const p = items.find(x => String(x.id) === String(id));
-      if (!p) return;
-      editId = p.id;
-      editImgs = getImages(p);
-      filesPicked = [];
-      document.getElementById("form-heading").textContent = `Üýtget (#${p.id})`;
-      document.getElementById("save-btn").textContent = "Ýatda Sakla";
-      document.getElementById("cancel-btn").style.display = "inline-block";
-      document.getElementById("p-title").value = p.title || "";
-      if (p.platform_id) document.getElementById("p-platform").value = p.platform_id;
-      syncSubcatOptions(p.subcat);
-      document.getElementById("p-price").value = p.price_tmt ?? "";
-      document.getElementById("p-compare").value = p.market_compare_tmt ?? "";
-      document.getElementById("p-seller").value = p.seller || getUser().username;
-      document.getElementById("p-login").value = p.account_login || "";
-      document.getElementById("p-pass").value = p.account_password || "";
-      document.getElementById("p-extra").value = p.account_extra || "";
-      document.getElementById("p-desc").value = p.description || "";
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    function previewSelectedImages(event) {
+      const box = document.getElementById("sellImgPreview");
+      box.innerHTML = "";
+      const files = Array.from(event.target.files || []);
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = document.createElement("img");
+          img.src = reader.result;
+          img.alt = file.name;
+          box.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
-    async function saveOne() {
-      const title = document.getElementById("p-title").value.trim();
-      const plat = findPlatform(document.getElementById("p-platform").value) || ALL_PLATFORMS[0];
-      const subcat = document.getElementById("p-subcat").value;
-      const priceTmt = parseFloat(document.getElementById("p-price").value);
-      const cmp = document.getElementById("p-compare").value.trim();
-      const marketCompareTmt = cmp ? parseFloat(cmp) : null;
-      const seller = document.getElementById("p-seller").value.trim() || getUser().username;
-      const accountLogin = document.getElementById("p-login").value.trim();
-      const accountPassword = document.getElementById("p-pass").value.trim();
-      const accountExtra = document.getElementById("p-extra").value.trim();
-      const description = document.getElementById("p-desc").value.trim();
+    function collectPlatformSpecsText() {
+      const inputs = document.querySelectorAll("#dynamicPlatformFields [data-spec-label]");
+      const parts = [];
+      inputs.forEach(inp => {
+        const val = (inp.value || "").trim();
+        if (val) {
+          parts.push(`${inp.getAttribute("data-spec-label")}: ${val}`);
+        }
+      });
+      return parts.join(" | ");
+    }
 
-      if (!title || isNaN(priceTmt) || priceTmt <= 0) {
-        showToast("Ady we dogry bahany giriziň.");
+    async function handlePublishListing(e) {
+      e.preventDefault();
+      const btn = document.getElementById("publishBtn");
+      const statusEl = document.getElementById("publishStatus");
+
+      const platId = document.getElementById("sellPlatform").value;
+      const plat = typeof findPlatform === "function" ? findPlatform(platId) : null;
+      const subcat = document.getElementById("sellSubcat").value;
+      const deliveryType = document.getElementById("sellDeliveryType").value;
+      const seller = (document.getElementById("sellSellerName").value || "").trim() || (typeof getUser === "function" ? getUser().username : "Serkanbey77");
+      const title = (document.getElementById("sellTitle").value || "").trim();
+      const baseDesc = (document.getElementById("sellDesc").value || "").trim();
+      const priceTmt = Number(document.getElementById("sellPrice").value || 0);
+      const compareTmt = Number(document.getElementById("sellComparePrice").value || 0);
+      const secretLogin = (document.getElementById("secretLogin").value || "").trim();
+      const secretPassword = (document.getElementById("secretPassword").value || "").trim();
+      const secretExtra = (document.getElementById("secretExtra").value || "").trim();
+
+      if (!title || priceTmt <= 0) {
+        statusEl.style.color = "#f87171";
+        statusEl.textContent = "Lütfen ilan başlığı ve 0'dan büyük bir TMT fiyatı girin.";
         return;
       }
 
-      const btn = document.getElementById("save-btn");
       btn.disabled = true;
+      statusEl.style.color = "#93c5fd";
+      statusEl.textContent = "İlan ve görseller kaydediliyor...";
+
       try {
-        let uploaded = [];
-        if (filesPicked.length > 0) {
-          showToast(`${filesPicked.length} surat ýüklenýär...`);
-          uploaded = await sbUpload(filesPicked);
+        let imageUrls = [];
+        const fileInput = document.getElementById("sellImages");
+        if (fileInput && fileInput.files && fileInput.files.length > 0 && typeof sbUpload === "function") {
+          imageUrls = await sbUpload(Array.from(fileInput.files));
         }
-        const catCode = plat.kind === "game" ? "ACCOUNT" : (plat.kind === "course" ? "COURSE" : "DIGITAL");
+
+        const specsLine = collectPlatformSpecsText();
+        const combinedExtra = [
+          deliveryType ? `Teslimat: ${deliveryType}` : "",
+          specsLine ? `Özellikler: ${specsLine}` : "",
+          secretExtra
+        ].filter(Boolean).join(" • ");
+
+        const fullDesc = [
+          baseDesc,
+          specsLine ? `\n[${specsLine}]` : ""
+        ].filter(Boolean).join("");
+
         const payload = {
           title,
-          cat: catCode,
-          platform_id: plat.id,
-          platform_name: plat.name,
+          description: fullDesc,
+          platform_slug: platId,
+          platform_name: plat ? plat.name : platId,
+          cat: plat ? plat.kind : "game",
           subcat,
-          price_tmt: priceTmt,
-          market_compare_tmt: marketCompareTmt && !isNaN(marketCompareTmt) ? marketCompareTmt : null,
           seller,
-          account_login: accountLogin || null,
-          account_password: accountPassword || null,
-          account_extra: accountExtra || null,
-          image_urls: editId !== null ? [...editImgs, ...uploaded] : uploaded,
-          description,
-          is_trading: plat.kind === "course"
+          price_tmt: priceTmt,
+          market_compare_tmt: compareTmt > 0 ? compareTmt : null,
+          image_urls: imageUrls,
+          image_url: imageUrls[0] || "",
+          account_login: secretLogin,
+          account_password: secretPassword,
+          account_extra: combinedExtra
         };
 
-        if (editId !== null) {
-          await sbPatch("products", editId, payload);
-          showToast("Täzelendi!");
-        } else {
-          await sbInsert("products", { ...payload, rating: 5.0, sales: 0 });
-          showToast("Ýerleşdirildi!");
+        if (typeof sbInsert === "function") {
+          await sbInsert("products", payload);
         }
-        resetForm();
-        await loadMine();
+
+        statusEl.style.color = "#4ade80";
+        statusEl.textContent = "✓ İlan başarıyla yayınlandı! Ana sayfaya yönlendiriliyor...";
+        setTimeout(() => {
+          window.location.href = "index.html";
+        }, 700);
       } catch (err) {
-        showToast("Ýalňyşlyk: " + err.message);
-      } finally {
+        statusEl.style.color = "#f87171";
+        statusEl.textContent = "Hata oluştu: " + (err.message || err);
         btn.disabled = false;
       }
     }
 
-    async function delOne(id) {
-      if (!confirm("Pozmak isleýärsiňizmi?")) return;
-      try {
-        await sbDelete("products", id);
-        showToast("Pozuldy.");
-        await loadMine();
-      } catch (err) {
-        showToast("Pozulmady: " + err.message);
+    document.addEventListener("DOMContentLoaded", () => {
+      if (typeof getUser === "function") {
+        const u = getUser();
+        const sellerInp = document.getElementById("sellSellerName");
+        if (sellerInp && u && u.username && u.username !== "Myhman") {
+          sellerInp.value = u.username;
+        }
       }
-    }
-
-    document.getElementById("p-files").addEventListener("change", e => {
-      filesPicked = Array.from(e.target.files || []);
-      const strip = document.getElementById("p-preview");
-      strip.innerHTML = "";
-      filesPicked.forEach(f => {
-        const u = URL.createObjectURL(f);
-        const img = document.createElement("img");
-        img.src = u;
-        img.className = "preview-pic";
-        img.onload = () => URL.revokeObjectURL(u);
-        strip.appendChild(img);
-      });
+      populatePlatforms();
+      updateFeeSummary();
     });
-
-    document.getElementById("save-btn").addEventListener("click", saveOne);
-    populatePlatforms();
-    loadMine();
   </script>
+  <script src="tracker.js"></script>
 </body>
 </html>
