@@ -39,6 +39,30 @@ const PLATFORM_SUBCATS = {
   "trading-kurs": ["Ählisi", "Kripto Trading", "Forex & Altın", "Sinyal"]
 };
 
+const TKM_USD_BASE = 19.2;
+let TKM_FX_RATES = { TRY: 50.21, RUB: 81.69 };
+
+(async function fetchTkmMarketRates() {
+  try {
+    const cached = JSON.parse(localStorage.getItem("tkm_fx_cache_v2") || "null");
+    if (cached && Date.now() - cached.ts < 3600000 && cached.TRY && cached.RUB) {
+      TKM_FX_RATES = { TRY: cached.TRY, RUB: cached.RUB };
+      return;
+    }
+    const res = await fetch("https://open.er-api.com/v6/latest/USD");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data?.rates?.TRY && data?.rates?.RUB) {
+      TKM_FX_RATES = { TRY: Number(data.rates.TRY), RUB: Number(data.rates.RUB) };
+      localStorage.setItem("tkm_fx_cache_v2", JSON.stringify({
+        TRY: TKM_FX_RATES.TRY,
+        RUB: TKM_FX_RATES.RUB,
+        ts: Date.now()
+      }));
+    }
+  } catch (_) {}
+})();
+
 const TKM_SITE_LANGS = {
   tk: {
     code: "tk",
@@ -70,7 +94,7 @@ const TKM_SITE_LANGS = {
   tr: {
     code: "tr",
     currency: "TRY",
-    rate: 9.85,
+    get rate() { return TKM_FX_RATES.TRY / TKM_USD_BASE; },
     gamesWord: "oyun",
     appsWord: "program",
     map: {
@@ -97,7 +121,7 @@ const TKM_SITE_LANGS = {
   en: {
     code: "en",
     currency: "USD",
-    rate: 0.285,
+    rate: 1 / TKM_USD_BASE,
     gamesWord: "games",
     appsWord: "apps",
     map: {
@@ -124,7 +148,7 @@ const TKM_SITE_LANGS = {
   ru: {
     code: "ru",
     currency: "RUB",
-    rate: 26.5,
+    get rate() { return TKM_FX_RATES.RUB / TKM_USD_BASE; },
     gamesWord: "игр",
     appsWord: "программ",
     map: {
@@ -158,7 +182,7 @@ function getSiteLang() {
 function formatConvertedPrice(tmtVal) {
   const cfg = TKM_SITE_LANGS[getSiteLang()];
   const num = Number(tmtVal || 0);
-  if (cfg.currency === "TMT") return `${num.toLocaleString()} TMT`;
+  if (cfg.currency === "TMT") return `${num.toFixed(2)} TMT`;
   const val = (num * cfg.rate).toFixed(2);
   if (cfg.currency === "TRY") return `${val} ₺`;
   if (cfg.currency === "USD") return `$${val}`;
@@ -180,7 +204,7 @@ function applySiteLanguage() {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) {
-    if (!node.parentElement || node.parentElement.closest("script, style")) continue;
+    if (!node.parentElement || node.parentElement.closest("script, style, [data-no-auto-convert]")) continue;
     const raw = node.nodeValue;
     if (!raw) continue;
     const trimmed = raw.trim();
@@ -195,17 +219,6 @@ function applySiteLanguage() {
     if (cnt) {
       const isGame = /^(oýun|oyun|games|игр)$/i.test(cnt[2]);
       node.nodeValue = raw.replace(trimmed, `${cnt[1]} ${isGame ? cfg.gamesWord : cfg.appsWord}`);
-      continue;
-    }
-
-    const priceMatch = trimmed.match(/^([\d\s,.]+)\s*(TMT|₺|\$|₽)$/i);
-    if (priceMatch && cfg.currency !== "TMT") {
-      const baseNum = parseFloat(priceMatch[1].replace(/\s+/g, "").replace(",", "."));
-      if (!Number.isNaN(baseNum)) {
-        const val = (baseNum * cfg.rate).toFixed(2);
-        const out = cfg.currency === "TRY" ? `${val} ₺` : cfg.currency === "USD" ? `$${val}` : `${val} ₽`;
-        node.nodeValue = raw.replace(trimmed, out);
-      }
     }
   }
 }
@@ -457,9 +470,7 @@ function syncUserFields() {
   if (mSender && !mSender.dataset.edited && u.loggedIn) mSender.value = u.username;
 }
 
-function setDbPill() {
-  // Eski Supabase / Onlayn rozeti gizli tutulur
-}
+function setDbPill() {}
 
 async function sbGet(table) {
   const res = await fetch(`${TKM_API.url}/rest/v1/${table}?select=*&order=id.desc`, {
@@ -729,7 +740,6 @@ function mountPlayerokShell(activeTab, searchPlaceholder, showBackArrow = false)
     refreshTopBalancePill();
     applySiteLanguage();
     setTimeout(applySiteLanguage, 200);
-    setInterval(applySiteLanguage, 600);
   } catch (err) {
     console.error("Shell mount error:", err);
   }
