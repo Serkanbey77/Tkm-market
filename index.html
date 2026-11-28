@@ -168,8 +168,8 @@
           account_extra: p.account_extra || "",
           secret_code: sec
         });
-        const createdId = saved && saved.id ? saved.id : "";
-        window.location.href = createdId ? `sargytlar.html?order=${encodeURIComponent(createdId)}` : "sargytlar.html";
+    const createdId = saved && saved.id ? saved.id : code;
+    window.location.href = `mesajlar.html?order=${encodeURIComponent(createdId)}`;
       } catch (err) {
         showToast("Sargyt döredilmedi: " + err.message);
       }
