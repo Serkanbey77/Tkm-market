@@ -225,6 +225,7 @@
           order_code: code,
           product_title: p.title,
           seller: sellerName,
+          buyer: buyer,
           price_tmt: Number(p.price_tmt || 0),
           status: "pending_delivery",
           escrow_status: "escrow_hold",
@@ -245,6 +246,7 @@
             order_code: code,
             product_title: p.title,
             seller: sellerName,
+            buyer: buyer,
             price_tmt: Number(p.price_tmt || 0)
           });
           if (fallbackSaved && fallbackSaved.id !== undefined && fallbackSaved.id !== null) {
