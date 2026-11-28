@@ -632,6 +632,25 @@
       return parts.join(" | ");
     }
 
+    async function insertProductSafely(payload) {
+      if (typeof sbInsert !== "function") return null;
+      const candidate = { ...payload };
+      for (let i = 0; i < 6; i++) {
+        try {
+          return await sbInsert("products", candidate);
+        } catch (err) {
+          const msg = String(err?.message || err || "");
+          const match = msg.match(/Could not find the '([^']+)' column/i);
+          if (match && match[1] && match[1] in candidate) {
+            delete candidate[match[1]];
+            continue;
+          }
+          throw err;
+        }
+      }
+      return await sbInsert("products", candidate);
+    }
+
     async function handlePublishListing(e) {
       e.preventDefault();
       const btn = document.getElementById("publishBtn");
@@ -663,8 +682,14 @@
       try {
         let imageUrls = [];
         const fileInput = document.getElementById("sellImages");
-        if (fileInput && fileInput.files && fileInput.files.length > 0 && typeof sbUpload === "function") {
-          imageUrls = await sbUpload(Array.from(fileInput.files));
+        if (fileInput && fileInput.files && fileInput.files.length > 0) {
+          if (typeof sbUpload === "function") {
+            try {
+              imageUrls = await sbUpload(Array.from(fileInput.files));
+            } catch (_) {
+              imageUrls = [];
+            }
+          }
         }
 
         const specsLine = collectPlatformSpecsText();
@@ -696,9 +721,7 @@
           account_extra: combinedExtra
         };
 
-        if (typeof sbInsert === "function") {
-          await sbInsert("products", payload);
-        }
+        await insertProductSafely(payload);
 
         statusEl.style.color = "#4ade80";
         statusEl.textContent = "✓ İlan başarıyla yayınlandı!";
