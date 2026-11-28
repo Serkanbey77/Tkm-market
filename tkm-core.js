@@ -5,12 +5,52 @@ const tkmSb = window.supabase.createClient(TKM_SUPABASE_URL, TKM_SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
+const TKM_USD_TO_TMT = 19.2;
+
+let TKM_LIVE_FX = {
+  TRY: 50.21,
+  RUB: 81.69
+};
+
+async function tkmFetchMarketFx() {
+  try {
+    const cached = JSON.parse(localStorage.getItem("tkm_fx_cache_v192") || "null");
+    if (cached && Date.now() - cached.ts < 3600000 && cached.TRY && cached.RUB) {
+      TKM_LIVE_FX = { TRY: Number(cached.TRY), RUB: Number(cached.RUB) };
+      return TKM_LIVE_FX;
+    }
+    const res = await fetch("https://open.er-api.com/v6/latest/USD");
+    if (!res.ok) return TKM_LIVE_FX;
+    const json = await res.json();
+    if (json?.rates?.TRY && json?.rates?.RUB) {
+      TKM_LIVE_FX = {
+        TRY: Number(json.rates.TRY),
+        RUB: Number(json.rates.RUB)
+      };
+      localStorage.setItem("tkm_fx_cache_v192", JSON.stringify({
+        TRY: TKM_LIVE_FX.TRY,
+        RUB: TKM_LIVE_FX.RUB,
+        ts: Date.now()
+      }));
+    }
+  } catch (_) {}
+  return TKM_LIVE_FX;
+}
+
+function tkmConvertTmtToCurrency(tmtAmount, code) {
+  const base = Number(tmtAmount || 0);
+  if (!Number.isFinite(base)) return 0;
+  if (code === "en") return base / TKM_USD_TO_TMT;
+  if (code === "tr") return (base / TKM_USD_TO_TMT) * TKM_LIVE_FX.TRY;
+  if (code === "ru") return (base / TKM_USD_TO_TMT) * TKM_LIVE_FX.RUB;
+  return base;
+}
+
 const TKM_LOCALE_CONFIG = {
   tk: {
     lang: "tk",
     label: "Türkmençe (TMT)",
     currency: "TMT",
-    rateFromTmt: 1,
     strings: {
       home: "Baş sahypa",
       market: "Bildiriş bazary",
@@ -40,7 +80,6 @@ const TKM_LOCALE_CONFIG = {
     lang: "tr",
     label: "Türkçe (TRY)",
     currency: "TRY",
-    rateFromTmt: 9.85,
     strings: {
       home: "Ana Sayfa",
       market: "İlan Pazarı",
@@ -70,7 +109,6 @@ const TKM_LOCALE_CONFIG = {
     lang: "ru",
     label: "Русский (RUB)",
     currency: "RUB",
-    rateFromTmt: 26.5,
     strings: {
       home: "Главная",
       market: "Маркет",
@@ -100,7 +138,6 @@ const TKM_LOCALE_CONFIG = {
     lang: "en",
     label: "English (USD)",
     currency: "USD",
-    rateFromTmt: 0.285,
     strings: {
       home: "Home",
       market: "Listings",
@@ -140,12 +177,12 @@ function tkmSetLocale(code) {
 }
 
 function tkmFmtMoney(tmtAmount) {
-  const loc = TKM_LOCALE_CONFIG[tkmGetLocale()];
-  const converted = (Number(tmtAmount || 0) * loc.rateFromTmt).toFixed(2);
-  if (loc.currency === "TMT") return `${converted} TMT`;
-  if (loc.currency === "TRY") return `${converted} ₺`;
-  if (loc.currency === "USD") return `$${converted}`;
-  return `${converted} ₽`;
+  const code = tkmGetLocale();
+  const converted = tkmConvertTmtToCurrency(tmtAmount, code).toFixed(2);
+  if (code === "tr") return `${converted} ₺`;
+  if (code === "en") return `$${converted}`;
+  if (code === "ru") return `${converted} ₽`;
+  return `${converted} TMT`;
 }
 
 function tkmGetTheme() {
@@ -172,7 +209,8 @@ function tkmApplyLocaleAndTheme() {
     document.body.style.color = "#f8fafc";
   }
 
-  const loc = TKM_LOCALE_CONFIG[tkmGetLocale()];
+  const code = tkmGetLocale();
+  const loc = TKM_LOCALE_CONFIG[code];
   document.documentElement.lang = loc.lang;
 
   document.querySelectorAll("[data-i18n]").forEach((el) => {
@@ -185,7 +223,6 @@ function tkmApplyLocaleAndTheme() {
     if (loc.strings[key]) el.setAttribute("placeholder", loc.strings[key]);
   });
 
-  // Ana sayfadaki eski "Giriş Et" ve "Onlayn" rozetlerini gizle
   document.querySelectorAll("header button, header a, .topbar button, .topbar a, nav a").forEach((node) => {
     const txt = (node.textContent || "").trim().toLowerCase();
     if (txt === "giriş et" || txt === "onlayn" || txt === "online") {
@@ -371,7 +408,8 @@ async function tkmUploadAvatarFile(file, userId) {
   });
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  await tkmFetchMarketFx();
   tkmApplyLocaleAndTheme();
   tkmMountHeaderControls();
 });
