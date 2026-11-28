@@ -150,6 +150,7 @@
       const p = list.find(x => String(x.id) === String(id));
       if (!p) return;
       const buyer = getUser().username;
+      const sellerName = p.seller || "Serkanbey77";
       const code = "TKM-" + Math.floor(100000 + Math.random() * 900000);
       const sec = String(Math.floor(1000 + Math.random() * 9000));
 
@@ -157,7 +158,7 @@
         const saved = await sbInsert("orders", {
           order_code: code,
           product_title: p.title,
-          seller: p.seller || "Serkanbey77",
+          seller: sellerName,
           price_tmt: Number(p.price_tmt || 0),
           status: "pending_delivery",
           escrow_status: "escrow_hold",
@@ -168,8 +169,9 @@
           account_extra: p.account_extra || "",
           secret_code: sec
         });
-    const createdId = saved && saved.id ? saved.id : code;
-    window.location.href = `mesajlar.html?order=${encodeURIComponent(createdId)}`;
+        const createdId = String((saved && saved.id) ? saved.id : code);
+        const roomId = "order-" + createdId;
+        window.location.href = `sohbet.html?chat=${encodeURIComponent(roomId)}&order=${encodeURIComponent(createdId)}&name=${encodeURIComponent(sellerName)}`;
       } catch (err) {
         showToast("Sargyt döredilmedi: " + err.message);
       }
