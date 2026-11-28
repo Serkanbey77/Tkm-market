@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TKM Market — Mesajlar &amp; Sipariş</title>
+  <title>TKM Market — Mesajlar, Canlı Destek Botu &amp; 3 Taraflı Onay</title>
   <link rel="stylesheet" href="assets/tkm.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     .tkm-inbox-wrap {
-      max-width: 720px;
+      max-width: 740px;
       margin: 0 auto;
       padding: 14px 14px 96px;
     }
     .tkm-inbox-card {
       background: rgba(20, 27, 48, 0.95);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 18px;
       overflow: hidden;
       margin-bottom: 14px;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
     }
     .tkm-chat-head {
       display: flex;
@@ -27,7 +27,7 @@
       gap: 10px;
       padding: 12px 14px;
       border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(15, 23, 42, 0.78);
     }
     .tkm-peer-row {
       display: flex;
@@ -35,8 +35,8 @@
       gap: 10px;
     }
     .tkm-peer-avatar {
-      width: 40px;
-      height: 40px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
@@ -44,8 +44,11 @@
       font-weight: 900;
       font-size: 15px;
       color: #fff;
-      background: linear-gradient(135deg, #7c3aed, #2563eb);
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
       flex-shrink: 0;
+    }
+    .tkm-peer-avatar.seller-av {
+      background: linear-gradient(135deg, #8b5cf6, #ec4899);
     }
     .tkm-peer-name {
       font-weight: 800;
@@ -53,20 +56,21 @@
     }
     .tkm-peer-sub {
       font-size: 11px;
-      color: #fbbf24;
+      color: #34d399;
       font-weight: 700;
     }
     .tkm-thread-list {
       display: flex;
       flex-direction: column;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      max-height: 210px;
+      overflow-y: auto;
     }
     .tkm-thread-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 12px 14px;
+      padding: 11px 14px;
       border-bottom: 1px solid rgba(148, 163, 184, 0.1);
       cursor: pointer;
       background: transparent;
@@ -81,27 +85,50 @@
       border-bottom: none;
     }
     .tkm-thread-item.active {
-      background: rgba(59, 130, 246, 0.14);
+      background: rgba(59, 130, 246, 0.16);
     }
-    .tkm-deal-banner {
+    .tkm-three-party {
       padding: 12px 14px;
-      background: rgba(15, 23, 42, 0.65);
+      background: rgba(15, 23, 42, 0.68);
       border-bottom: 1px solid rgba(148, 163, 184, 0.16);
     }
     .tkm-deal-title {
       font-weight: 800;
       font-size: 14px;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
     .tkm-deal-meta {
       font-size: 12px;
       opacity: 0.85;
     }
+    .tkm-party-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (max-width: 560px) {
+      .tkm-party-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .tkm-party-box {
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: rgba(30, 41, 59, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      font-size: 11px;
+    }
+    .tkm-party-box.done {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(20, 83, 45, 0.35);
+      color: #86efac;
+    }
     .tkm-reveal-card {
       margin-top: 10px;
       padding: 10px 12px;
       border-radius: 12px;
-      background: rgba(30, 41, 59, 0.85);
+      background: rgba(30, 41, 59, 0.88);
       border: 1px solid rgba(148, 163, 184, 0.22);
       font-size: 12px;
     }
@@ -128,8 +155,8 @@
       color: #e2e8f0;
     }
     .tkm-stream {
-      min-height: 210px;
-      max-height: 350px;
+      min-height: 220px;
+      max-height: 360px;
       overflow-y: auto;
       padding: 14px;
       display: flex;
@@ -142,8 +169,8 @@
       font-size: 12px;
       padding: 8px 12px;
       border-radius: 12px;
-      background: rgba(30, 41, 59, 0.8);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
       max-width: 92%;
     }
     .tkm-msg {
@@ -154,6 +181,11 @@
       line-height: 1.45;
       background: rgba(30, 41, 59, 0.95);
       border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .tkm-msg.bot {
+      align-self: flex-start;
+      background: rgba(14, 116, 144, 0.28);
+      border-color: rgba(34, 211, 238, 0.4);
     }
     .tkm-msg.me {
       align-self: flex-end;
@@ -172,12 +204,12 @@
       gap: 8px;
       padding: 10px 14px;
       border-top: 1px solid rgba(148, 163, 184, 0.16);
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(15, 23, 42, 0.78);
       flex-wrap: wrap;
     }
     .tkm-act-btn {
       flex: 1;
-      min-width: 140px;
+      min-width: 135px;
       padding: 10px 12px;
       border: none;
       border-radius: 11px;
@@ -189,6 +221,9 @@
     .tkm-act-confirm {
       background: linear-gradient(135deg, #16a34a, #15803d);
     }
+    .tkm-act-escrow {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    }
     .tkm-act-refund {
       background: linear-gradient(135deg, #dc2626, #991b1b);
     }
@@ -198,7 +233,7 @@
       gap: 8px;
       padding: 10px 12px;
       border-top: 1px solid rgba(148, 163, 184, 0.16);
-      background: rgba(11, 15, 29, 0.92);
+      background: rgba(11, 15, 29, 0.94);
     }
     .tkm-composer input {
       flex: 1;
@@ -244,14 +279,14 @@
   <div id="playerok-shell"></div>
 
   <main class="tkm-inbox-wrap">
-    <!-- Sohbet Listesi -->
+    <!-- Sohbet Listesi: Her zaman TKM Destek Botu + Sipariş/Satıcı Sohbetleri -->
     <section class="tkm-inbox-card">
       <div class="tkm-chat-head">
         <div class="tkm-peer-row">
-          <div class="tkm-peer-avatar" id="peerAvatar">S</div>
+          <div class="tkm-peer-avatar" id="peerAvatar">🤖</div>
           <div>
-            <div class="tkm-peer-name" id="peerName">Sipariş Sohbeti</div>
-            <div class="tkm-peer-sub" id="peerStatus">Emanet korumasında</div>
+            <div class="tkm-peer-name" id="peerName">TKM Destek Botu</div>
+            <div class="tkm-peer-sub" id="peerStatus">Canlı destek • 7/24 aktif</div>
           </div>
         </div>
         <span class="tkm-peer-sub" id="orderCodeTag"></span>
@@ -259,11 +294,17 @@
       <div class="tkm-thread-list" id="threadList"></div>
     </section>
 
-    <!-- Aktif Sipariş & Sohbet Ekranı -->
+    <!-- Aktif Sohbet Ekranı (Bot veya 3 Taraflı Onaylı Alıcı-Satıcı Odası) -->
     <section class="tkm-inbox-card">
-      <div class="tkm-deal-banner" id="dealBanner" style="display:none;">
+      <div class="tkm-three-party" id="threePartyBar" style="display:none;">
         <div class="tkm-deal-title" id="dealTitle">-</div>
         <div class="tkm-deal-meta" id="dealMeta">-</div>
+
+        <div class="tkm-party-grid">
+          <div class="tkm-party-box" id="partyBuyer">1. Alıcı Onayı: Bekleniyor</div>
+          <div class="tkm-party-box" id="partySeller">2. Satıcı Teslimi: Bekleniyor</div>
+          <div class="tkm-party-box" id="partyEscrow">3. TKM Emanet: Koruma Altında</div>
+        </div>
 
         <div class="tkm-reveal-card">
           <div class="tkm-reveal-head">
@@ -277,8 +318,11 @@
       <div class="tkm-stream" id="msgStream"></div>
 
       <div class="tkm-deal-actions" id="dealActions" style="display:none;">
-        <button type="button" class="tkm-act-btn tkm-act-confirm" id="confirmBtn" onclick="confirmDelivery()">
-          ✓ Teslimi Onayla
+        <button type="button" class="tkm-act-btn tkm-act-confirm" id="confirmBtn" onclick="confirmThreeParty()">
+          ✓ Onayla &amp; Ödemeyi Aktar
+        </button>
+        <button type="button" class="tkm-act-btn tkm-act-escrow" id="escrowBtn" onclick="callBotMediator()">
+          🤖 Destek Botunu Çağır
         </button>
         <button type="button" class="tkm-act-btn tkm-act-refund" id="refundBtn" onclick="refundOrder()">
           ↩ İade Et
@@ -286,7 +330,7 @@
       </div>
 
       <div class="tkm-rate-strip" id="rateStrip" style="display:none;">
-        <span><strong>Değerlendirme:</strong></span>
+        <span><strong>İşlem Puanı:</strong></span>
         <div style="display:flex;gap:5px;">
           <button type="button" class="tkm-star" onclick="submitRating(5)">★ 5</button>
           <button type="button" class="tkm-star" onclick="submitRating(4)">★ 4</button>
@@ -309,8 +353,9 @@
       mountPlayerokShell("messages", "", true);
     }
 
+    const BOT_THREAD_ID = "tkm-support-bot";
     const urlParams = new URLSearchParams(location.search);
-    let selectedOrderId = (urlParams.get("order") || "").trim();
+    let activeThreadId = (urlParams.get("order") || "").trim() || BOT_THREAD_ID;
     let ordersCache = [];
     let currentOrder = null;
     let credVisible = false;
@@ -342,111 +387,188 @@
       return "Kullanıcı";
     }
 
-    function getChatKey(id) {
-      return "tkm_order_thread_" + (id || "genel");
+    function getThreadKey(id) {
+      return "tkm_chat_v2_" + id;
     }
 
     function readThread(id) {
       try {
-        return JSON.parse(localStorage.getItem(getChatKey(id)) || "[]");
-      } catch (_) {
-        return [];
+        const raw = JSON.parse(localStorage.getItem(getThreadKey(id)) || "null");
+        if (Array.isArray(raw)) return raw;
+      } catch (_) {}
+      if (id === BOT_THREAD_ID) {
+        return [{
+          sender: "TKM Destek Botu",
+          isBot: true,
+          text: "Merhaba! Ben TKM Market Canlı Destek Botuyum. Sipariş, 3 taraflı emanet onayı, iade veya kur/ödeme hakkında buradan yazabilirsin.",
+          time: nowTime()
+        }];
       }
+      return [];
     }
 
     function writeThread(id, list) {
-      localStorage.setItem(getChatKey(id), JSON.stringify(list));
+      localStorage.setItem(getThreadKey(id), JSON.stringify(list));
     }
 
-    async function loadOrders() {
+    function nowTime() {
+      return new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function buildBotReply(userText) {
+      const q = userText.toLowerCase();
+      if (q.includes("iade") || q.includes("sorun") || q.includes("refund")) {
+        return "İade talebi için sipariş sohbetindeki 'İade Et' butonunu kullanabilir veya sorunu buraya yazabilirsin. Emanetteki tutar güvenli şekilde iade edilir.";
+      }
+      if (q.includes("onay") || q.includes("emanet") || q.includes("3") || q.includes("teslim")) {
+        return "3 taraflı onay sisteminde teslim bilgilerini kontrol edip 'Onayla & Ödemeyi Aktar' butonuna bastığında işlem tamamlanır ve tutar satıcıya geçer.";
+      }
+      if (q.includes("kur") || q.includes("dolar") || q.includes("usd") || q.includes("tmt")) {
+        return "Sistemimizde 1 USD = 19.2 TMT baz alınır; dil ve para birimi seçimine göre TRY ve RUB karşılıkları otomatik hesaplanır.";
+      }
+      return "Mesajını aldım! İstersen siparişini sohbet listesinden seçip alıcı-satıcı mesajlaşmasına geçebilir veya 'onay', 'iade', 'emanet' yazarak bilgi alabilirsin.";
+    }
+
+    async function loadThreads() {
       if (typeof sbGet === "function") {
         try {
           const rows = await sbGet("orders");
           if (Array.isArray(rows)) ordersCache = rows;
         } catch (_) {}
       }
-      if (!selectedOrderId && ordersCache.length > 0) {
-        selectedOrderId = String(ordersCache[0].id || ordersCache[0].order_code || "");
-      }
       renderThreadList();
-      selectOrder(selectedOrderId || "genel");
+      selectThread(activeThreadId);
     }
 
     function renderThreadList() {
       const box = document.getElementById("threadList");
-      if (!ordersCache.length) {
-        box.innerHTML = `<div class="tkm-thread-item active"><div><div class="tkm-peer-name">Genel Mesaj Kutusu</div><div class="tkm-deal-meta">Sipariş açıldığında sohbet burada listelenir.</div></div></div>`;
-        return;
-      }
+      const botActive = activeThreadId === BOT_THREAD_ID;
 
-      box.innerHTML = ordersCache.slice(0, 8).map(o => {
+      const botItemHtml = `
+        <button type="button" class="tkm-thread-item ${botActive ? "active" : ""}" onclick="selectThread('${BOT_THREAD_ID}')">
+          <div class="tkm-peer-row">
+            <div class="tkm-peer-avatar">🤖</div>
+            <div>
+              <div class="tkm-peer-name">TKM Destek Botu</div>
+              <div class="tkm-deal-meta">Canlı destek &amp; emanet rehberi</div>
+            </div>
+          </div>
+          <span class="tkm-peer-sub">7/24 Aktif</span>
+        </button>
+      `;
+
+      const orderItemsHtml = ordersCache.slice(0, 10).map(o => {
         const oid = String(o.id || o.order_code);
-        const active = oid === String(selectedOrderId);
-        const stLabel = o.refund_completed || o.status === "refunded"
+        const active = oid === String(activeThreadId);
+        const stText = o.refund_completed || o.status === "refunded"
           ? "İade edildi"
           : (o.buyer_confirmed || o.status === "completed")
-            ? "Tamamlandı"
-            : "Emanette";
+            ? "3/3 Onaylandı"
+            : "3 Taraflı Emanet";
+        const priceStr = typeof formatConvertedPrice === "function"
+          ? formatConvertedPrice(o.price_tmt || 0)
+          : `${Number(o.price_tmt || 0).toFixed(2)} TMT`;
+
         return `
-          <button type="button" class="tkm-thread-item ${active ? "active" : ""}" onclick="selectOrder('${escSafe(oid)}')">
-            <div>
-              <div class="tkm-peer-name">${escSafe(o.seller || "Satıcı")} • ${escSafe(o.product_title || "Sipariş")}</div>
-              <div class="tkm-deal-meta">${escSafe(stLabel)}</div>
+          <button type="button" class="tkm-thread-item ${active ? "active" : ""}" onclick="selectThread('${escSafe(oid)}')">
+            <div class="tkm-peer-row">
+              <div class="tkm-peer-avatar seller-av">${escSafe((o.seller || "S").charAt(0).toUpperCase())}</div>
+              <div>
+                <div class="tkm-peer-name">${escSafe(o.seller || "Satıcı")} • ${escSafe(o.product_title || "Sipariş")}</div>
+                <div class="tkm-deal-meta">${escSafe(stText)}</div>
+              </div>
             </div>
-            <span class="tkm-peer-sub">${typeof formatConvertedPrice === "function" ? formatConvertedPrice(o.price_tmt || 0) : `${Number(o.price_tmt || 0).toFixed(2)} TMT`}</span>
+            <span class="tkm-peer-sub">${escSafe(priceStr)}</span>
           </button>
         `;
       }).join("");
+
+      box.innerHTML = botItemHtml + orderItemsHtml;
     }
 
-    function selectOrder(oid) {
-      selectedOrderId = oid;
+    function selectThread(tid) {
+      activeThreadId = tid;
       credVisible = false;
       document.getElementById("toggleCredBtn").textContent = "Göster";
 
-      currentOrder = ordersCache.find(x => String(x.id) === String(oid) || String(x.order_code) === String(oid)) || null;
+      const isBot = tid === BOT_THREAD_ID;
+      currentOrder = isBot
+        ? null
+        : (ordersCache.find(x => String(x.id) === String(tid) || String(x.order_code) === String(tid)) || null);
 
-      const banner = document.getElementById("dealBanner");
+      const threeBar = document.getElementById("threePartyBar");
       const actions = document.getElementById("dealActions");
       const rateStrip = document.getElementById("rateStrip");
       const confirmBtn = document.getElementById("confirmBtn");
       const refundBtn = document.getElementById("refundBtn");
 
-      if (currentOrder) {
+      if (isBot) {
+        document.getElementById("peerAvatar").textContent = "🤖";
+        document.getElementById("peerAvatar").className = "tkm-peer-avatar";
+        document.getElementById("peerName").textContent = "TKM Destek Botu";
+        document.getElementById("peerStatus").textContent = "Canlı destek botu • Anında yanıt";
+        document.getElementById("orderCodeTag").textContent = "BOT";
+        threeBar.style.display = "none";
+        actions.style.display = "none";
+        rateStrip.style.display = "none";
+      } else if (currentOrder) {
         const peer = currentOrder.seller || "Satıcı";
-        document.getElementById("peerName").textContent = peer;
         document.getElementById("peerAvatar").textContent = peer.charAt(0).toUpperCase() || "S";
+        document.getElementById("peerAvatar").className = "tkm-peer-avatar seller-av";
+        document.getElementById("peerName").textContent = `${peer} (Alıcı ↔ Satıcı)`;
         document.getElementById("orderCodeTag").textContent = currentOrder.order_code || `#${currentOrder.id}`;
 
-        const priceText = typeof formatConvertedPrice === "function"
+        const priceStr = typeof formatConvertedPrice === "function"
           ? formatConvertedPrice(currentOrder.price_tmt || 0)
           : `${Number(currentOrder.price_tmt || 0).toFixed(2)} TMT`;
 
-        banner.style.display = "block";
+        threeBar.style.display = "block";
         document.getElementById("dealTitle").textContent = currentOrder.product_title || "Sipariş";
-        document.getElementById("dealMeta").textContent = `Tutar: ${priceText} • Satıcı: ${peer}`;
+        document.getElementById("dealMeta").textContent = `Tutar: ${priceStr} • Satıcı: ${peer}`;
 
         const isDone = Boolean(currentOrder.buyer_confirmed || currentOrder.status === "completed");
         const isRefunded = Boolean(currentOrder.refund_completed || currentOrder.status === "refunded");
+
+        const pBuyer = document.getElementById("partyBuyer");
+        const pSeller = document.getElementById("partySeller");
+        const pEscrow = document.getElementById("partyEscrow");
+
+        pSeller.className = "tkm-party-box done";
+        pSeller.textContent = "2. Satıcı Teslimi: İletildi";
+
+        if (isRefunded) {
+          pBuyer.className = "tkm-party-box";
+          pBuyer.textContent = "1. Alıcı: İade İstedi";
+          pEscrow.className = "tkm-party-box";
+          pEscrow.textContent = "3. TKM Emanet: İade Edildi";
+          document.getElementById("peerStatus").textContent = "İade tamamlandı";
+        } else if (isDone) {
+          pBuyer.className = "tkm-party-box done";
+          pBuyer.textContent = "1. Alıcı: Onayladı";
+          pEscrow.className = "tkm-party-box done";
+          pEscrow.textContent = "3. TKM Emanet: Aktarıldı";
+          document.getElementById("peerStatus").textContent = "3 taraflı onay tamamlandı";
+        } else {
+          pBuyer.className = "tkm-party-box";
+          pBuyer.textContent = "1. Alıcı Onayı: Bekleniyor";
+          pEscrow.className = "tkm-party-box done";
+          pEscrow.textContent = "3. TKM Emanet: Aktif";
+          document.getElementById("peerStatus").textContent = "Alıcı-Satıcı sohbeti • Emanet aktif";
+        }
 
         actions.style.display = "flex";
         confirmBtn.disabled = isDone || isRefunded;
         refundBtn.disabled = isDone || isRefunded;
         rateStrip.style.display = isDone ? "flex" : "none";
-
-        document.getElementById("peerStatus").textContent = isRefunded
-          ? "İade tamamlandı"
-          : isDone
-            ? "Teslim onaylandı • Ödeme aktarıldı"
-            : "Teslim bekleniyor • Emanette";
       } else {
-        banner.style.display = "none";
+        document.getElementById("peerAvatar").textContent = "S";
+        document.getElementById("peerAvatar").className = "tkm-peer-avatar seller-av";
+        document.getElementById("peerName").textContent = "Sipariş Sohbeti";
+        document.getElementById("peerStatus").textContent = "Bağlantı odası";
+        document.getElementById("orderCodeTag").textContent = "";
+        threeBar.style.display = "none";
         actions.style.display = "none";
         rateStrip.style.display = "none";
-        document.getElementById("peerName").textContent = "Mesajlar";
-        document.getElementById("peerAvatar").textContent = "M";
-        document.getElementById("orderCodeTag").textContent = "";
-        document.getElementById("peerStatus").textContent = "Sohbet kutusu";
       }
 
       renderThreadList();
@@ -464,7 +586,7 @@
         return;
       }
       btn.textContent = "Gizle";
-      const loginPart = currentOrder.account_login || "Teslim bilgisi girilmemiş";
+      const loginPart = currentOrder.account_login || "Teslim bilgisi bekleniyor";
       const passPart = currentOrder.account_password ? ` / ${currentOrder.account_password}` : "";
       const extraPart = currentOrder.account_extra ? ` (${currentOrder.account_extra})` : "";
       out.textContent = `${loginPart}${passPart}${extraPart}`;
@@ -472,23 +594,30 @@
 
     function renderStream() {
       const box = document.getElementById("msgStream");
-      const list = readThread(selectedOrderId);
+      const list = readThread(activeThreadId);
       const me = getMe();
+      const html = [];
 
-      const itemsHtml = [];
       if (currentOrder) {
-        itemsHtml.push(`<div class="tkm-sys-pill">Ödeme emanette tutuldu. Hesabı kontrol edip sorun yoksa teslimi onaylayabilir veya sorun varsa mesajlaşıp iade edebilirsin.</div>`);
+        html.push(`<div class="tkm-sys-pill">3 Taraflı Emanet Sistemi: Alıcı ve satıcı buradan mesajlaşır; sorun çözülürse onay verilir, sorun varsa iade yapılır.</div>`);
       }
 
       if (!list.length) {
-        itemsHtml.push(`<div class="tkm-sys-pill">Henüz mesaj yok.</div>`);
+        html.push(`<div class="tkm-sys-pill">Henüz mesaj yok. Alıcı ve satıcı buradan yazışabilir.</div>`);
       } else {
         list.forEach(m => {
           if (m.system) {
-            itemsHtml.push(`<div class="tkm-sys-pill">${escSafe(m.text)}</div>`);
+            html.push(`<div class="tkm-sys-pill">${escSafe(m.text)}</div>`);
+          } else if (m.isBot) {
+            html.push(`
+              <div class="tkm-msg bot">
+                <div>${escSafe(m.text)}</div>
+                <div class="tkm-msg-time">${escSafe(m.sender || "TKM Destek Botu")} • ${escSafe(m.time)}</div>
+              </div>
+            `);
           } else {
             const mine = m.sender === me;
-            itemsHtml.push(`
+            html.push(`
               <div class="tkm-msg ${mine ? "me" : ""}">
                 <div>${escSafe(m.text)}</div>
                 <div class="tkm-msg-time">${escSafe(m.sender)} • ${escSafe(m.time)}</div>
@@ -498,7 +627,7 @@
         });
       }
 
-      box.innerHTML = itemsHtml.join("");
+      box.innerHTML = html.join("");
       box.scrollTop = box.scrollHeight;
     }
 
@@ -508,10 +637,20 @@
       if (!text) return;
 
       const sender = getMe();
-      const time = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-      const list = readThread(selectedOrderId);
+      const time = nowTime();
+      const list = readThread(activeThreadId);
       list.push({ sender, text, time });
-      writeThread(selectedOrderId, list);
+
+      if (activeThreadId === BOT_THREAD_ID) {
+        list.push({
+          sender: "TKM Destek Botu",
+          isBot: true,
+          text: buildBotReply(text),
+          time: nowTime()
+        });
+      }
+
+      writeThread(activeThreadId, list);
       inp.value = "";
       renderStream();
 
@@ -519,7 +658,7 @@
       if (sb) {
         try {
           await sb.from("order_messages").insert({
-            order_id: String(selectedOrderId || "genel"),
+            order_id: String(activeThreadId),
             sender_name: sender,
             message_text: text
           });
@@ -527,26 +666,40 @@
       }
     }
 
-    async function confirmDelivery() {
+    function callBotMediator() {
+      const list = readThread(activeThreadId);
+      list.push({
+        sender: "TKM Destek Botu",
+        isBot: true,
+        text: "3 taraflı emanet destek botu odaya katıldı. Sorunu veya teslimat durumunu yazabilirsin; anlaşma sağlanırsa onaylayabilir, sorun varsa iade edebilirsin.",
+        time: nowTime()
+      });
+      writeThread(activeThreadId, list);
+      renderStream();
+    }
+
+    async function confirmThreeParty() {
       if (!currentOrder) return;
       currentOrder.buyer_confirmed = true;
+      currentOrder.seller_confirmed = true;
       currentOrder.status = "completed";
       currentOrder.escrow_status = "released";
 
-      const list = readThread(selectedOrderId);
-      list.push({ system: true, text: "✓ Teslim onaylandı. Ödeme satıcıya aktarıldı." });
-      writeThread(selectedOrderId, list);
+      const list = readThread(activeThreadId);
+      list.push({ system: true, text: "✓ 3 taraflı onay tamamlandı. Emanetteki tutar satıcıya aktarıldı." });
+      writeThread(activeThreadId, list);
 
       if (typeof sbPatch === "function" && currentOrder.id) {
         try {
           await sbPatch("orders", currentOrder.id, {
             buyer_confirmed: true,
+            seller_confirmed: true,
             status: "completed",
             escrow_status: "released"
           });
         } catch (_) {}
       }
-      selectOrder(String(currentOrder.id || currentOrder.order_code));
+      selectThread(String(currentOrder.id || currentOrder.order_code));
     }
 
     async function refundOrder() {
@@ -556,9 +709,9 @@
       currentOrder.status = "refunded";
       currentOrder.escrow_status = "refunded";
 
-      const list = readThread(selectedOrderId);
+      const list = readThread(activeThreadId);
       list.push({ system: true, text: "↩ Sipariş iade edildi. Tutar alıcı bakiyesine iade edildi." });
-      writeThread(selectedOrderId, list);
+      writeThread(activeThreadId, list);
 
       if (typeof sbPatch === "function" && currentOrder.id) {
         try {
@@ -570,13 +723,13 @@
           });
         } catch (_) {}
       }
-      selectOrder(String(currentOrder.id || currentOrder.order_code));
+      selectThread(String(currentOrder.id || currentOrder.order_code));
     }
 
     async function submitRating(stars) {
-      const list = readThread(selectedOrderId);
-      list.push({ system: true, text: `★ ${stars}/5 değerlendirme kaydedildi.` });
-      writeThread(selectedOrderId, list);
+      const list = readThread(activeThreadId);
+      list.push({ system: true, text: `★ ${stars}/5 işlem puanı kaydedildi.` });
+      writeThread(activeThreadId, list);
       renderStream();
 
       if (typeof sbPatch === "function" && currentOrder && currentOrder.id) {
@@ -586,7 +739,7 @@
       }
     }
 
-    document.addEventListener("DOMContentLoaded", loadOrders);
+    document.addEventListener("DOMContentLoaded", loadThreads);
   </script>
   <script src="tracker.js"></script>
 </body>
