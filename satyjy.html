@@ -193,7 +193,7 @@
         <div class="tkm-grid-2">
           <div class="tkm-field">
             <label for="sellPrice" data-sell-i18n="lblPriceTmt">Satış Fiyatı (TMT)</label>
-            <input type="number" id="sellPrice" min="1" step="0.01" placeholder="Örn: 120" oninput="updateFeeSummary()" required />
+            <input type="number" id="sellPrice" min="0" step="0.01" placeholder="Örn: 120" oninput="updateFeeSummary()" required />
           </div>
           <div class="tkm-field">
             <label for="sellComparePrice" data-sell-i18n="lblCompareTmt">Piyasa Karşılaştırma Fiyatı (TMT - Opsiyonel)</label>
@@ -201,18 +201,18 @@
           </div>
         </div>
 
-        <div class="tkm-fee-summary">
+        <div class="tkm-fee-summary" data-no-auto-convert="1">
           <div class="tkm-fee-row">
             <span data-sell-i18n="feeGross">Satış Fiyatı:</span>
-            <strong id="sumGross">0.00 TMT</strong>
+            <strong id="sumGross" data-no-auto-convert="1">0.00 TMT</strong>
           </div>
           <div class="tkm-fee-row">
             <span data-sell-i18n="feeCut">Platform Hizmet Komisyonu (%5):</span>
-            <strong id="sumFee">0.00 TMT</strong>
+            <strong id="sumFee" data-no-auto-convert="1">0.00 TMT</strong>
           </div>
           <div class="tkm-fee-row">
             <span data-sell-i18n="feeNet">Net Kazancınız:</span>
-            <strong id="sumNet">0.00 TMT</strong>
+            <strong id="sumNet" data-no-auto-convert="1">0.00 TMT</strong>
           </div>
         </div>
 
@@ -258,7 +258,15 @@
       mountPlayerokShell("sell", "", true);
     }
 
-    // Sabit oyun ve uygulama kataloğu (assets/tkm.js yüklenmese dahi tam liste çıkar)
+    function localEsc(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Tam oyun ve uygulama kataloğu
     const BUILTIN_PLATFORMS = [
       { id: "pubg-mobile", name: "PUBG Mobile", kind: "game", subs: ["Ählisi", "Hasap", "Arenda", "UC"] },
       { id: "clash-of-clans", name: "Clash of Clans", kind: "game", subs: ["Ählisi", "Hasap", "Elmas"] },
@@ -414,7 +422,7 @@
         card3Title: "📝 Listing Details, Price & Images",
         lblTitle: "Listing Title",
         lblDesc: "Listing Description",
-        lblPriceTmt: "Sale Price (TMT base)",
+        lblPriceTmt: "Sale Price (TMT base, 1 USD = 18.9 TMT)",
         lblCompareTmt: "Compare-at Price (TMT base - Optional)",
         feeGross: "Sale Price:",
         feeCut: "Platform Service Fee (5%):",
@@ -475,35 +483,34 @@
       }
     };
 
-    // Tek kaynaklı kur tablosu: 1 USD = 18.9 TMT (sadece ham TMT değerinden tek sefer hesaplanır)
-    const CURRENCY_RATES = {
-      tk: { code: "TMT", rate: 1, format: v => `${v.toFixed(2)} TMT` },
-      en: { code: "USD", rate: 1 / 18.9, format: v => `$${v.toFixed(2)}` },
-      ru: { code: "RUB", rate: 26.5, format: v => `${v.toFixed(2)} ₽` },
-      tr: { code: "TRY", rate: 9.85, format: v => `${v.toFixed(2)} ₺` }
+    // Tek kaynaklı kur katsayıları: 1 USD = 18.9 TMT; RUB karabazar/serbest kur; TRY TL karşılığı
+    const RATE_TABLE = {
+      tk: { rateFromTmt: 1, fmt: n => `${n.toFixed(2)} TMT` },
+      en: { rateFromTmt: 1 / 18.9, fmt: n => `$${n.toFixed(2)}` },
+      ru: { rateFromTmt: 23.38, fmt: n => `${n.toFixed(2)} ₽` },
+      tr: { rateFromTmt: 14.5, fmt: n => `${n.toFixed(2)} ₺` }
     };
 
-    function getCurrentLang() {
+    function getActiveLangCode() {
       const l = localStorage.getItem("tkm_locale");
       return SELL_I18N[l] ? l : "tr";
     }
 
-    function formatFromTmt(tmtAmount) {
-      const lang = getCurrentLang();
-      const cfg = CURRENCY_RATES[lang] || CURRENCY_RATES.tk;
-      const raw = Number(tmtAmount || 0);
-      const converted = raw * cfg.rate;
-      return cfg.format(converted);
+    function convertRawTmt(rawTmt) {
+      const code = getActiveLangCode();
+      const entry = RATE_TABLE[code] || RATE_TABLE.tk;
+      const safeRaw = Number.isFinite(rawTmt) && rawTmt > 0 ? rawTmt : 0;
+      return entry.fmt(safeRaw * entry.rateFromTmt);
     }
 
-    function applySellTranslations() {
-      const lang = getCurrentLang();
-      const dict = SELL_I18N[lang] || SELL_I18N.tr;
-      document.documentElement.lang = lang;
+    function applySellPageTexts() {
+      const code = getActiveLangCode();
+      const dict = SELL_I18N[code] || SELL_I18N.tr;
+      document.documentElement.lang = code;
 
       document.querySelectorAll("[data-sell-i18n]").forEach(el => {
-        const key = el.getAttribute("data-sell-i18n");
-        if (dict[key]) el.textContent = dict[key];
+        const k = el.getAttribute("data-sell-i18n");
+        if (dict[k]) el.textContent = dict[k];
       });
       updateFeeSummary();
     }
@@ -522,8 +529,9 @@
 
     function populatePlatforms() {
       const select = document.getElementById("sellPlatform");
+      if (!select) return;
       const items = getAllCatalogItems();
-      select.innerHTML = items.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+      select.innerHTML = items.map(p => `<option value="${localEsc(p.id)}">${localEsc(p.name)}</option>`).join("");
 
       const params = new URLSearchParams(location.search);
       const qSlug = params.get("slug");
@@ -534,45 +542,55 @@
     }
 
     function onPlatformChange() {
-      const platId = document.getElementById("sellPlatform").value;
+      const select = document.getElementById("sellPlatform");
+      const subSelect = document.getElementById("sellSubcat");
+      const box = document.getElementById("dynamicPlatformFields");
+      if (!select || !subSelect || !box) return;
+
+      const platId = select.value;
       const items = getAllCatalogItems();
       const plat = items.find(x => x.id === platId) || items[0];
-      const subSelect = document.getElementById("sellSubcat");
 
       const subs = (typeof getSubcatsForPlatform === "function" && typeof findPlatform === "function" && findPlatform(platId))
         ? getSubcatsForPlatform(findPlatform(platId))
         : (plat?.subs || ["Ählisi", "Hasap"]);
 
-      subSelect.innerHTML = subs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+      subSelect.innerHTML = subs.map(s => `<option value="${localEsc(s)}">${localEsc(s)}</option>`).join("");
 
       const fields = PLATFORM_CUSTOM_FIELDS[platId] || DEFAULT_APP_FIELDS;
-      const box = document.getElementById("dynamicPlatformFields");
       box.innerHTML = `
-        <div class="tkm-spec-badge">${esc(plat ? plat.name : platId)}</div>
+        <div class="tkm-spec-badge">${localEsc(plat ? plat.name : platId)}</div>
         <div class="tkm-grid-2">
           ${fields.map(f => `
             <div class="tkm-field" style="margin-bottom:8px;">
-              <label for="spec_${esc(f.id)}">${esc(f.label)}</label>
-              <input type="${esc(f.type)}" id="spec_${esc(f.id)}" data-spec-label="${esc(f.label)}" placeholder="${esc(f.placeholder)}" />
+              <label for="spec_${localEsc(f.id)}">${localEsc(f.label)}</label>
+              <input type="${localEsc(f.type)}" id="spec_${localEsc(f.id)}" data-spec-label="${localEsc(f.label)}" placeholder="${localEsc(f.placeholder)}" />
             </div>
           `).join("")}
         </div>
       `;
     }
 
+    // Her zaman doğrudan input'taki ham TMT değerinden tek sefer hesaplar; çift çarpmayı önler
     function updateFeeSummary() {
-      const rawInput = parseFloat(document.getElementById("sellPrice").value);
-      const grossTmt = Number.isFinite(rawInput) && rawInput > 0 ? rawInput : 0;
+      const priceEl = document.getElementById("sellPrice");
+      const parsed = priceEl ? parseFloat(priceEl.value) : 0;
+      const grossTmt = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
       const feeTmt = grossTmt * 0.05;
       const netTmt = grossTmt - feeTmt;
 
-      document.getElementById("sumGross").textContent = formatFromTmt(grossTmt);
-      document.getElementById("sumFee").textContent = formatFromTmt(feeTmt);
-      document.getElementById("sumNet").textContent = formatFromTmt(netTmt);
+      const gEl = document.getElementById("sumGross");
+      const fEl = document.getElementById("sumFee");
+      const nEl = document.getElementById("sumNet");
+
+      if (gEl) gEl.textContent = convertRawTmt(grossTmt);
+      if (fEl) fEl.textContent = convertRawTmt(feeTmt);
+      if (nEl) nEl.textContent = convertRawTmt(netTmt);
     }
 
     function previewSelectedImages(event) {
       const box = document.getElementById("sellImgPreview");
+      if (!box) return;
       box.innerHTML = "";
       const files = Array.from(event.target.files || []);
       files.forEach(file => {
@@ -688,10 +706,13 @@
         }
       }
       populatePlatforms();
-      applySellTranslations();
+      applySellPageTexts();
+      setInterval(() => {
+        const sel = document.getElementById("sellPlatform");
+        if (sel && sel.options.length === 0) populatePlatforms();
+        applySellPageTexts();
+      }, 600);
     });
-
-    window.addEventListener("storage", applySellTranslations);
   </script>
   <script src="tracker.js"></script>
 </body>
