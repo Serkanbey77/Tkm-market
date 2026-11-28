@@ -5,6 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TKM Market — 4K Oýun &amp; Sanly Bazary</title>
   <link rel="stylesheet" href="assets/tkm.css" />
+  <style>
+    .tkm-clickable-area {
+      cursor: pointer;
+    }
+    .tkm-own-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      margin-top: 6px;
+    }
+    .tkm-detail-specs {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  </style>
 </head>
 <body>
   <div id="playerok-shell"></div>
@@ -44,6 +69,22 @@
   <script>
     mountPlayerokShell("search", "Haryt, hasap ýa-da satyjy gözle...", false);
     let list = [];
+
+    function getCurrentActiveUsername() {
+      if (typeof getUser === "function") {
+        const u = getUser();
+        if (u && u.username && u.username !== "Myhman") {
+          return String(u.username).trim().toLowerCase();
+        }
+      }
+      return "";
+    }
+
+    function isOwnListing(item) {
+      const me = getCurrentActiveUsername();
+      const seller = String(item?.seller || "").trim().toLowerCase();
+      return Boolean(me && seller && me === seller);
+    }
 
     function renderHomeQuick5() {
       const quickIds = ["pubg-mobile", "clash-of-clans", "telegram", "tiktok"];
@@ -97,9 +138,15 @@
 
       wrap.innerHTML = filtered.map(p => {
         const imgs = getImages(p);
+        const own = isOwnListing(p);
+        const safeId = JSON.stringify(String(p.id));
+        const actionBtnHtml = own
+          ? `<span class="tkm-own-badge" style="flex:1;text-align:center;margin-top:0;padding:10px 8px;">Kendi İlanın</span>`
+          : `<button class="btn btn-main" type="button" style="flex:1;" onclick='orderItem(${safeId})'>Buy Now</button>`;
+
         return `
           <article class="item-card">
-            <div>
+            <div class="tkm-clickable-area" onclick='openItem(${safeId})'>
               ${imgs[0] ? `<img class="item-img" src="${esc(imgs[0])}" alt="${esc(p.title)}" loading="lazy" onerror="this.style.display='none'" />` : ""}
               <span class="chip-cat">${esc(p.platform_name || p.cat || "HARYT")}${p.subcat ? " • " + esc(p.subcat) : ""}</span>
               <span class="chip-escrow">ESCROW</span>
@@ -112,8 +159,8 @@
               </div>
             </div>
             <div class="btn-row">
-              <button class="btn btn-soft" type="button" style="flex:1;" onclick="openItem(${p.id})">Aç</button>
-              <button class="btn btn-main" type="button" style="flex:1;" onclick="orderItem(${p.id})">Satyn Al</button>
+              <button class="btn btn-soft" type="button" style="flex:1;" onclick='openItem(${safeId})'>Open</button>
+              ${actionBtnHtml}
             </div>
           </article>
         `;
@@ -125,21 +172,33 @@
       const p = list.find(x => String(x.id) === String(id));
       if (!p) return;
       const imgs = getImages(p);
-      document.getElementById("dm-title").textContent = p.title;
+      const own = isOwnListing(p);
+      const safeId = JSON.stringify(String(p.id));
+
+      document.getElementById("dm-title").textContent = p.title || "Haryt";
       document.getElementById("dm-body").innerHTML = `
         ${imgs.map(src => `<img class="item-img" style="margin-bottom:8px;" src="${esc(src)}" alt="${esc(p.title)}" />`).join("")}
         <span class="chip-cat">${esc(p.platform_name || p.cat || "HARYT")}${p.subcat ? " • " + esc(p.subcat) : ""}</span>
         <span class="chip-escrow">ÇIFT ONAYLY EMANET</span>
+        <div class="tkm-detail-specs">
+          <div><strong>İlan Başlığı:</strong> ${esc(p.title || "-")}</div>
+          <div style="margin-top:4px;"><strong>Platforma &amp; Kategori:</strong> ${esc(p.platform_name || p.cat || "-")} ${p.subcat ? "• " + esc(p.subcat) : ""}</div>
+          <div style="margin-top:4px;"><strong>Satıcı:</strong> ${esc(p.seller || "Serkanbey77")}</div>
+          ${p.account_extra ? `<div style="margin-top:4px;"><strong>Teslim &amp; Detaylar:</strong> ${esc(p.account_extra)}</div>` : ""}
+        </div>
         <p class="item-desc" style="margin-top:8px;">${esc(p.description || "Düşündiriş ýok.")}</p>
-        <div class="muted">Satyjy: <strong>${esc(p.seller || "Serkanbey77")}</strong></div>
         <div class="cred-card">
           <div><strong>Emanet düzgüni:</strong> Hasap ady we paroly satyn alnandan soň açylýar. Satyn alan we satyjy ikisi hem tassyklamasa, pul ortada saklanýar.</div>
         </div>
         <div class="item-price-row" style="margin-top:10px;">
           <div class="item-price">${formatConvertedPrice(p.price_tmt || 0)}</div>
+          ${p.market_compare_tmt ? `<div class="item-old">${formatConvertedPrice(p.market_compare_tmt)}</div>` : ""}
         </div>
         <div class="btn-row">
-          <button class="btn btn-main" type="button" style="flex:1;" onclick="document.getElementById('detail-modal').classList.remove('open'); orderItem(${p.id});">Emanet Bilen Satyn Al</button>
+          ${own
+            ? `<span class="tkm-own-badge" style="flex:1;text-align:center;margin-top:0;padding:11px;">Bu ilan kendi hesabına ait</span>`
+            : `<button class="btn btn-main" type="button" style="flex:1;" onclick='document.getElementById("detail-modal").classList.remove("open"); orderItem(${safeId});'>Buy Now</button>`
+          }
         </div>
       `;
       document.getElementById("detail-modal").classList.add("open");
@@ -149,13 +208,20 @@
     async function orderItem(id) {
       const p = list.find(x => String(x.id) === String(id));
       if (!p) return;
-      const buyer = getUser().username;
+
+      if (isOwnListing(p)) {
+        showToast("Kendi paylaştığın ilanı satın alamazsın.");
+        return;
+      }
+
+      const buyer = (typeof getUser === "function" && getUser().username) ? getUser().username : "Alyjy";
       const sellerName = p.seller || "Serkanbey77";
       const code = "TKM-" + Math.floor(100000 + Math.random() * 900000);
       const sec = String(Math.floor(1000 + Math.random() * 9000));
 
+      let createdId = code;
       try {
-        const saved = await sbInsert("orders", {
+        const payload = {
           order_code: code,
           product_title: p.title,
           seller: sellerName,
@@ -168,13 +234,29 @@
           account_password: p.account_password || `Kod: ${sec}`,
           account_extra: p.account_extra || "",
           secret_code: sec
-        });
-        const createdId = String((saved && saved.id) ? saved.id : code);
-        const roomId = "order-" + createdId;
-        window.location.href = `sohbet.html?chat=${encodeURIComponent(roomId)}&order=${encodeURIComponent(createdId)}&name=${encodeURIComponent(sellerName)}`;
-      } catch (err) {
-        showToast("Sargyt döredilmedi: " + err.message);
+        };
+        const saved = await sbInsert("orders", payload);
+        if (saved && saved.id !== undefined && saved.id !== null) {
+          createdId = String(saved.id);
+        }
+      } catch (_) {
+        try {
+          const fallbackSaved = await sbInsert("orders", {
+            order_code: code,
+            product_title: p.title,
+            seller: sellerName,
+            price_tmt: Number(p.price_tmt || 0)
+          });
+          if (fallbackSaved && fallbackSaved.id !== undefined && fallbackSaved.id !== null) {
+            createdId = String(fallbackSaved.id);
+          }
+        } catch (err2) {
+          console.warn("Order DB save fallback:", err2);
+        }
       }
+
+      const roomId = "chat-" + createdId;
+      window.location.href = `mesajlar.html?view=chat&chat=${encodeURIComponent(roomId)}&order=${encodeURIComponent(createdId)}&name=${encodeURIComponent(sellerName)}`;
     }
 
     document.getElementById("global-search")?.addEventListener("input", renderMarket);
