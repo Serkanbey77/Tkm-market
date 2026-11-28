@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TKM Market — Özel Sohbet Odası</title>
+  <link rel="stylesheet" href="assets/tkm.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .tkm-room-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px 14px 96px;
+    }
+    .tkm-room-card {
+      background: rgba(20, 27, 48, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 18px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+    }
+    .tkm-room-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(15, 23, 42, 0.78);
+    }
+    .tkm-room-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .tkm-room-av {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 15px;
+      color: #fff;
+      background: linear-gradient(135deg, #6366f1, #ec4899);
+      flex-shrink: 0;
+    }
+    .tkm-room-av.bot {
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+    }
+    .tkm-escrow-panel {
+      padding: 12px 14px;
+      background: rgba(15, 23, 42, 0.68);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .tkm-parties {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 9px;
+    }
+    @media (max-width: 560px) {
+      .tkm-parties {
+        grid-template-columns: 1fr;
+      }
+    }
+    .tkm-party {
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .tkm-party.ok {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(20, 83, 45, 0.35);
+      color: #86efac;
+    }
+    .tkm-secret-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      font-size: 12px;
+    }
+    .tkm-secret-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .tkm-show-btn {
+      background: none;
+      border: none;
+      color: #60a5fa;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tkm-msgs {
+      min-height: 240px;
+      max-height: 380px;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .tkm-bubble {
+      max-width: 82%;
+      padding: 9px 12px;
+      border-radius: 13px;
+      font-size: 13px;
+      line-height: 1.45;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .tkm-bubble.bot {
+      align-self: flex-start;
+      background: rgba(14, 116, 144, 0.28);
+      border-color: rgba(34, 211, 238, 0.4);
+    }
+    .tkm-bubble.me {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      border-color: transparent;
+      color: #fff;
+    }
+    .tkm-bubble.sys {
+      align-self: center;
+      max-width: 92%;
+      text-align: center;
+      font-size: 12px;
+      background: rgba(30, 41, 59, 0.82);
+    }
+    .tkm-time {
+      font-size: 10px;
+      opacity: 0.72;
+      margin-top: 3px;
+      text-align: right;
+    }
+    .tkm-room-acts {
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(15, 23, 42, 0.78);
+      flex-wrap: wrap;
+    }
+    .tkm-room-btn {
+      flex: 1;
+      min-width: 130px;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 11px;
+      font-weight: 800;
+      font-size: 12px;
+      color: #fff;
+      cursor: pointer;
+    }
+    .tkm-btn-ok { background: linear-gradient(135deg, #16a34a, #15803d); }
+    .tkm-btn-bot { background: linear-gradient(135deg, #0284c7, #2563eb); }
+    .tkm-btn-ref { background: linear-gradient(135deg, #dc2626, #991b1b); }
+    .tkm-input-bar {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(11, 15, 29, 0.94);
+    }
+    .tkm-input-bar input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(20, 27, 48, 0.9);
+      color: #f8fafc;
+      font-size: 14px;
+    }
+    .tkm-input-bar button {
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: none;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tkm-stars {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+    .tkm-stars button {
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      background: rgba(250, 204, 21, 0.12);
+      color: #fde047;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="playerok-shell"></div>
+
+  <main class="tkm-room-wrap">
+    <section class="tkm-room-card">
+      <div class="tkm-room-head">
+        <div class="tkm-room-user">
+          <div class="tkm-room-av" id="roomAv">S</div>
+          <div>
+            <div style="font-weight:800;font-size:14px;" id="roomTitle">Sohbet Odası</div>
+            <div style="font-size:11px;color:#34d399;font-weight:700;" id="roomSub">Kişiye özel oda</div>
+          </div>
+        </div>
+        <a href="mesajlar.html" style="font-size:12px;font-weight:800;color:#93c5fd;text-decoration:none;">← Sohbetler</a>
+      </div>
+
+      <div class="tkm-escrow-panel" id="escrowPanel" style="display:none;">
+        <div style="font-weight:800;font-size:14px;" id="escrowProduct">-</div>
+        <div style="font-size:12px;opacity:0.85;margin-top:2px;" id="escrowPrice">-</div>
+
+        <div class="tkm-parties">
+          <div class="tkm-party" id="pBuyer">1. Alıcı: Bekliyor</div>
+          <div class="tkm-party" id="pSeller">2. Satıcı: Teslim Etti</div>
+          <div class="tkm-party ok" id="pEscrow">3. TKM Emanet: Koruma Altında</div>
+        </div>
+
+        <div class="tkm-secret-box">
+          <div class="tkm-secret-top">
+            <span>📦 Teslim &amp; Hesap Verisi</span>
+            <button type="button" class="tkm-show-btn" id="showCredBtn" onclick="toggleCred()">Göster</button>
+          </div>
+          <div style="font-family:monospace;font-size:12px;word-break:break-all;" id="credOut">••••••••••••••••</div>
+        </div>
+      </div>
+
+      <div class="tkm-msgs" id="roomMsgs"></div>
+
+      <div class="tkm-room-acts" id="roomActs" style="display:none;">
+        <button type="button" class="tkm-room-btn tkm-btn-ok" id="btnApprove" onclick="approveDeal()">✓ Onayla</button>
+        <button type="button" class="tkm-room-btn tkm-btn-bot" onclick="summonBot()">🤖 Destek Botu</button>
+        <button type="button" class="tkm-room-btn tkm-btn-ref" id="btnRefund" onclick="refundDeal()">↩ İade Et</button>
+      </div>
+
+      <div class="tkm-stars" id="starsBar" style="display:none;">
+        <span><strong>Değerlendirme:</strong></span>
+        <div style="display:flex;gap:5px;">
+          <button type="button" onclick="setRating(5)">★ 5</button>
+          <button type="button" onclick="setRating(4)">★ 4</button>
+          <button type="button" onclick="setRating(3)">★ 3</button>
+          <button type="button" onclick="setRating(2)">★ 2</button>
+          <button type="button" onclick="setRating(1)">★ 1</button>
+        </div>
+      </div>
+
+      <div class="tkm-input-bar">
+        <input type="text" id="roomInput" placeholder="Bu kişiye özel mesaj yaz..." onkeydown="if(event.key==='Enter')sendRoomMsg()" />
+        <button type="button" onclick="sendRoomMsg()">Gönder</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/tkm.js"></script>
+  <script>
+    if (typeof mountPlayerokShell === "function") {
+      mountPlayerokShell("messages", "", true);
+    }
+
+    const q = new URLSearchParams(location.search);
+    const chatId = (q.get("chat") || q.get("order") || "support-bot").trim();
+    const orderId = (q.get("order") || "").trim();
+    const peerName = (q.get("name") || (chatId === "support-bot" ? "TKM Destek Botu" : "Satıcı")).trim();
+    const isBotRoom = chatId === "support-bot";
+
+    let orderData = null;
+    let credShown = false;
+
+    function escR(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function nowClock() {
+      return new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function getMeName() {
+      if (typeof getUser === "function") {
+        const u = getUser();
+        if (u && u.username && u.username !== "Myhman") return u.username;
+      }
+      return "Kullanıcı";
+    }
+
+    function getRoomStorageKey() {
+      return "tkm_room_msgs_" + chatId;
+    }
+
+    function loadRoomMsgs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(getRoomStorageKey()) || "null");
+        if (Array.isArray(saved)) return saved;
+      } catch (_) {}
+
+      if (isBotRoom) {
+        return [{
+          sender: "TKM Destek Botu",
+          isBot: true,
+          text: "Merhaba! Ben TKM Destek Botuyum. Sipariş, 3 taraflı emanet onayı, iade ve kur/ödeme sorularında buradan yardımcı olurum.",
+          time: nowClock()
+        }];
+      }
+      return [];
+    }
+
+    function saveRoomMsgs(list) {
+      localStorage.setItem(getRoomStorageKey(), JSON.stringify(list));
+    }
+
+    function botReplyFor(msg) {
+      const s = msg.toLowerCase();
+      if (s.includes("iade") || s.includes("sorun")) {
+        return "Sorun varsa bu özel odadan konuşup çözebilir veya 'İade Et' ile tutarı geri alabilirsin.";
+      }
+      if (s.includes("onay") || s.includes("emanet")) {
+        return "3 taraflı emanette teslimi kontrol ettikten sonra 'Onayla' butonuna basarak ödemeyi tamamlayabilirsin.";
+      }
+      return "Mesajın kaydedildi. Destek botu veya ilgili kişiyle bu odaya özel şekilde yazışabilirsin.";
+    }
+
+    async function initRoom() {
+      const av = document.getElementById("roomAv");
+      av.textContent = isBotRoom ? "🤖" : (peerName.charAt(0).toUpperCase() || "S");
+      if (isBotRoom) av.classList.add("bot");
+
+      document.getElementById("roomTitle").textContent = peerName;
+      document.getElementById("roomSub").textContent = isBotRoom ? "Canlı destek botu • Özel oda" : "Kişiye özel sohbet • 3 taraflı koruma";
+
+      if (orderId && typeof sbGet === "function") {
+        try {
+          const allOrders = await sbGet("orders");
+          orderData = allOrders.find(o => String(o.id) === orderId || String(o.order_code) === orderId) || null;
+        } catch (_) {}
+      }
+
+      if (orderData) {
+        document.getElementById("escrowPanel").style.display = "block";
+        document.getElementById("roomActs").style.display = "flex";
+        document.getElementById("escrowProduct").textContent = orderData.product_title || "Sipariş";
+        const pTxt = typeof formatConvertedPrice === "function"
+          ? formatConvertedPrice(orderData.price_tmt || 0)
+          : `${Number(orderData.price_tmt || 0).toFixed(2)} TMT`;
+        document.getElementById("escrowPrice").textContent = `Tutar: ${pTxt} • Kod: ${orderData.order_code || orderData.id}`;
+
+        const done = Boolean(orderData.buyer_confirmed || orderData.status === "completed");
+        const ref = Boolean(orderData.refund_completed || orderData.status === "refunded");
+
+        const pBuyer = document.getElementById("pBuyer");
+        const pEscrow = document.getElementById("pEscrow");
+
+        if (done) {
+          pBuyer.className = "tkm-party ok";
+          pBuyer.textContent = "1. Alıcı: Onayladı";
+          pEscrow.className = "tkm-party ok";
+          pEscrow.textContent = "3. TKM Emanet: Aktarıldı";
+          document.getElementById("btnApprove").disabled = true;
+          document.getElementById("btnRefund").disabled = true;
+          document.getElementById("starsBar").style.display = "flex";
+        } else if (ref) {
+          pBuyer.textContent = "1. Alıcı: İade Etti";
+          pEscrow.className = "tkm-party";
+          pEscrow.textContent = "3. TKM Emanet: İade Edildi";
+          document.getElementById("btnApprove").disabled = true;
+          document.getElementById("btnRefund").disabled = true;
+        }
+      }
+
+      renderRoomMsgs();
+    }
+
+    function toggleCred() {
+      if (!orderData) return;
+      credShown = !credShown;
+      const btn = document.getElementById("showCredBtn");
+      const out = document.getElementById("credOut");
+      if (!credShown) {
+        btn.textContent = "Göster";
+        out.textContent = "••••••••••••••••";
+        return;
+      }
+      btn.textContent = "Gizle";
+      out.textContent = `${orderData.account_login || "-"} / ${orderData.account_password || "-"} ${orderData.account_extra ? "• " + orderData.account_extra : ""}`;
+    }
+
+    function renderRoomMsgs() {
+      const box = document.getElementById("roomMsgs");
+      const list = loadRoomMsgs();
+      const me = getMeName();
+
+      if (!list.length) {
+        box.innerHTML = `<div class="tkm-bubble sys">Bu kişiye özel sohbet odası hazır. Mesajların yalnızca bu odada saklanır.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map(m => {
+        if (m.sys) {
+          return `<div class="tkm-bubble sys">${escR(m.text)}</div>`;
+        }
+        if (m.isBot) {
+          return `<div class="tkm-bubble bot"><div>${escR(m.text)}</div><div class="tkm-time">${escR(m.sender)} • ${escR(m.time)}</div></div>`;
+        }
+        const mine = m.sender === me;
+        return `<div class="tkm-bubble ${mine ? "me" : ""}"><div>${escR(m.text)}</div><div class="tkm-time">${escR(m.sender)} • ${escR(m.time)}</div></div>`;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendRoomMsg() {
+      const inp = document.getElementById("roomInput");
+      const text = (inp.value || "").trim();
+      if (!text) return;
+
+      const list = loadRoomMsgs();
+      list.push({ sender: getMeName(), text, time: nowClock() });
+      if (isBotRoom) {
+        list.push({ sender: "TKM Destek Botu", isBot: true, text: botReplyFor(text), time: nowClock() });
+      }
+      saveRoomMsgs(list);
+      inp.value = "";
+      renderRoomMsgs();
+    }
+
+    function summonBot() {
+      const list = loadRoomMsgs();
+      list.push({
+        sender: "TKM Destek Botu",
+        isBot: true,
+        text: "3 taraflı emanet destek botu bu odaya bağlandı. Sorunu yazabilir, anlaşma varsa onaylayabilir veya iade edebilirsin.",
+        time: nowClock()
+      });
+      saveRoomMsgs(list);
+      renderRoomMsgs();
+    }
+
+    async function approveDeal() {
+      if (!orderData) return;
+      orderData.buyer_confirmed = true;
+      orderData.status = "completed";
+      orderData.escrow_status = "released";
+      const list = loadRoomMsgs();
+      list.push({ sys: true, text: "✓ Sipariş onaylandı, ödeme satıcıya aktarıldı." });
+      saveRoomMsgs(list);
+      if (typeof sbPatch === "function" && orderData.id) {
+        try { await sbPatch("orders", orderData.id, { buyer_confirmed: true, status: "completed", escrow_status: "released" }); } catch (_) {}
+      }
+      initRoom();
+    }
+
+    async function refundDeal() {
+      if (!orderData) return;
+      orderData.refund_completed = true;
+      orderData.status = "refunded";
+      orderData.escrow_status = "refunded";
+      const list = loadRoomMsgs();
+      list.push({ sys: true, text: "↩ Sipariş iade edildi, tutar alıcı bakiyesine döndü." });
+      saveRoomMsgs(list);
+      if (typeof sbPatch === "function" && orderData.id) {
+        try { await sbPatch("orders", orderData.id, { refund_completed: true, status: "refunded", escrow_status: "refunded" }); } catch (_) {}
+      }
+      initRoom();
+    }
+
+    async function setRating(n) {
+      const list = loadRoomMsgs();
+      list.push({ sys: true, text: `★ ${n}/5 puan kaydedildi.` });
+      saveRoomMsgs(list);
+      renderRoomMsgs();
+      if (typeof sbPatch === "function" && orderData && orderData.id) {
+        try { await sbPatch("orders", orderData.id, { buyer_rating: n }); } catch (_) {}
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", initRoom);
+  </script>
+  <script src="tracker.js"></script>
+</body>
+</html>
