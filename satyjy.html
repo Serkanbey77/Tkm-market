@@ -139,7 +139,6 @@
 
   <main class="tkm-sell-wrap">
     <form id="tkmSellForm" onsubmit="handlePublishListing(event)">
-      <!-- 1. Platform ve Alt Kategori -->
       <section class="tkm-sell-card">
         <h1 class="tkm-sell-title" data-sell-i18n="card1Title">⚡ Oyun / Uygulama İlanı Oluştur</h1>
         <div class="tkm-grid-2">
@@ -170,13 +169,11 @@
         </div>
       </section>
 
-      <!-- 2. Seçilen Oyun veya Uygulamaya Özel Dinamik Alanlar -->
       <section class="tkm-sell-card">
         <h2 class="tkm-sell-title" data-sell-i18n="card2Title">🎯 Platforma Özel Detaylar</h2>
         <div class="tkm-spec-box" id="dynamicPlatformFields"></div>
       </section>
 
-      <!-- 3. İlan Başlığı, Açıklama, Fiyat ve Görseller -->
       <section class="tkm-sell-card">
         <h2 class="tkm-sell-title" data-sell-i18n="card3Title">📝 İlan Bilgileri, Fiyat ve Görseller</h2>
 
@@ -223,7 +220,6 @@
         </div>
       </section>
 
-      <!-- 4. Alıcı Satın Aldıktan Sonra Açılacak Gizli Teslimat Bilgileri -->
       <section class="tkm-sell-card">
         <h2 class="tkm-sell-title" data-sell-i18n="card4Title">🔐 Satın Alım Sonrası Açılacak Gizli Teslim Verisi</h2>
         <p class="muted" style="margin:0 0 10px; font-size:12px;" data-sell-i18n="secretHint">
@@ -266,7 +262,6 @@
         .replace(/"/g, "&quot;");
     }
 
-    // Tam oyun ve uygulama kataloğu
     const BUILTIN_PLATFORMS = [
       { id: "pubg-mobile", name: "PUBG Mobile", kind: "game", subs: ["Ählisi", "Hasap", "Arenda", "UC"] },
       { id: "clash-of-clans", name: "Clash of Clans", kind: "game", subs: ["Ählisi", "Hasap", "Elmas"] },
@@ -422,7 +417,7 @@
         card3Title: "📝 Listing Details, Price & Images",
         lblTitle: "Listing Title",
         lblDesc: "Listing Description",
-        lblPriceTmt: "Sale Price (TMT base, 1 USD = 18.9 TMT)",
+        lblPriceTmt: "Sale Price (TMT base, 1 USD = 19.2 TMT)",
         lblCompareTmt: "Compare-at Price (TMT base - Optional)",
         feeGross: "Sale Price:",
         feeCut: "Platform Service Fee (5%):",
@@ -445,7 +440,7 @@
         card3Title: "📝 Описание, цена и изображения",
         lblTitle: "Заголовок объявления",
         lblDesc: "Описание объявления",
-        lblPriceTmt: "Цена продажи (база TMT)",
+        lblPriceTmt: "Цена продажи (база TMT, 1$ = 19.2 TMT)",
         lblCompareTmt: "Старая цена (база TMT - необязательно)",
         feeGross: "Цена продажи:",
         feeCut: "Комиссия сервиса (5%):",
@@ -483,13 +478,31 @@
       }
     };
 
-    // Tek kaynaklı kur katsayıları: 1 USD = 18.9 TMT; RUB karabazar/serbest kur; TRY TL karşılığı
-    const RATE_TABLE = {
-      tk: { rateFromTmt: 1, fmt: n => `${n.toFixed(2)} TMT` },
-      en: { rateFromTmt: 1 / 18.9, fmt: n => `$${n.toFixed(2)}` },
-      ru: { rateFromTmt: 23.38, fmt: n => `${n.toFixed(2)} ₽` },
-      tr: { rateFromTmt: 14.5, fmt: n => `${n.toFixed(2)} ₺` }
-    };
+    const USD_TO_TMT = 19.2;
+    let LIVE_FX = { TRY: 50.21, RUB: 81.69 };
+
+    async function loadLiveFxOnce() {
+      try {
+        const cached = JSON.parse(localStorage.getItem("tkm_fx_cache_v2") || "null");
+        if (cached && Date.now() - cached.ts < 3600000 && cached.TRY && cached.RUB) {
+          LIVE_FX = { TRY: cached.TRY, RUB: cached.RUB };
+          updateFeeSummary();
+          return;
+        }
+        const res = await fetch("https://open.er-api.com/v6/latest/USD");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data?.rates?.TRY && data?.rates?.RUB) {
+          LIVE_FX = { TRY: Number(data.rates.TRY), RUB: Number(data.rates.RUB) };
+          localStorage.setItem("tkm_fx_cache_v2", JSON.stringify({
+            TRY: LIVE_FX.TRY,
+            RUB: LIVE_FX.RUB,
+            ts: Date.now()
+          }));
+          updateFeeSummary();
+        }
+      } catch (_) {}
+    }
 
     function getActiveLangCode() {
       const l = localStorage.getItem("tkm_locale");
@@ -498,9 +511,12 @@
 
     function convertRawTmt(rawTmt) {
       const code = getActiveLangCode();
-      const entry = RATE_TABLE[code] || RATE_TABLE.tk;
       const safeRaw = Number.isFinite(rawTmt) && rawTmt > 0 ? rawTmt : 0;
-      return entry.fmt(safeRaw * entry.rateFromTmt);
+      const usdVal = safeRaw / USD_TO_TMT;
+      if (code === "en") return `$${usdVal.toFixed(2)}`;
+      if (code === "tr") return `${(usdVal * LIVE_FX.TRY).toFixed(2)} ₺`;
+      if (code === "ru") return `${(usdVal * LIVE_FX.RUB).toFixed(2)} ₽`;
+      return `${safeRaw.toFixed(2)} TMT`;
     }
 
     function applySellPageTexts() {
@@ -571,7 +587,6 @@
       `;
     }
 
-    // Her zaman doğrudan input'taki ham TMT değerinden tek sefer hesaplar; çift çarpmayı önler
     function updateFeeSummary() {
       const priceEl = document.getElementById("sellPrice");
       const parsed = priceEl ? parseFloat(priceEl.value) : 0;
@@ -707,12 +722,10 @@
       }
       populatePlatforms();
       applySellPageTexts();
-      setInterval(() => {
-        const sel = document.getElementById("sellPlatform");
-        if (sel && sel.options.length === 0) populatePlatforms();
-        applySellPageTexts();
-      }, 600);
+      loadLiveFxOnce();
     });
+
+    window.addEventListener("storage", applySellPageTexts);
   </script>
   <script src="tracker.js"></script>
 </body>
