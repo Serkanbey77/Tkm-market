@@ -7,43 +7,90 @@
   <link rel="stylesheet" href="assets/tkm.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    .tkm-wrap {
+    .tkm-app-wrap {
       max-width: 720px;
       margin: 0 auto;
       padding: 14px 14px 96px;
     }
-    .tkm-panel {
-      background: rgba(20, 27, 48, 0.95);
+    .tkm-surface {
+      background: rgba(20, 27, 48, 0.96);
       border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 18px;
       overflow: hidden;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
     }
-    .tkm-top {
-      padding: 13px 16px;
-      font-size: 16px;
-      font-weight: 900;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    .tkm-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: rgba(15, 23, 42, 0.78);
+      padding: 13px 16px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(15, 23, 42, 0.82);
     }
-    .tkm-back-link {
+    .tkm-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .tkm-nav-btn {
       background: none;
       border: none;
       color: #93c5fd;
       font-weight: 800;
       font-size: 13px;
       cursor: pointer;
-      padding: 0;
+      padding: 4px 6px;
     }
-    .tkm-item {
+    .tkm-peer-click {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: none;
+      border: none;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      padding: 0;
+      min-width: 0;
+    }
+    .tkm-av {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 15px;
+      color: #fff;
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      flex-shrink: 0;
+    }
+    .tkm-av.bot {
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+    }
+    .tkm-title {
+      font-weight: 800;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tkm-sub {
+      font-size: 12px;
+      opacity: 0.78;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tkm-list-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       width: 100%;
       padding: 13px 16px;
       border: none;
@@ -53,150 +100,278 @@
       text-align: left;
       cursor: pointer;
     }
-    .tkm-item:last-child { border-bottom: none; }
-    .tkm-item:hover { background: rgba(59, 130, 246, 0.12); }
-    .tkm-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
-    .tkm-av {
-      width: 42px; height: 42px; border-radius: 50%;
-      display: inline-flex; align-items: center; justify-content: center;
-      font-weight: 900; font-size: 15px; color: #fff;
-      background: linear-gradient(135deg, #06b6d4, #2563eb); flex-shrink: 0;
+    .tkm-list-row:last-child { border-bottom: none; }
+    .tkm-list-row:hover { background: rgba(59, 130, 246, 0.12); }
+    .tkm-time { font-size: 11px; opacity: 0.72; white-space: nowrap; }
+    .tkm-deal-card {
+      margin: 12px 14px 0;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
     }
-    .tkm-av.user { background: linear-gradient(135deg, #7c3aed, #ec4899); }
-    .tkm-name { font-weight: 800; font-size: 14px; }
-    .tkm-sub { font-size: 12px; opacity: 0.78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tkm-escrow {
-      padding: 12px 16px; background: rgba(15, 23, 42, 0.68);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    .tkm-deal-open-btn {
+      margin-top: 8px;
+      display: inline-block;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      background: rgba(37, 99, 235, 0.18);
+      color: #93c5fd;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
     }
     .tkm-3way {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px; margin-top: 9px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
     }
     @media (max-width: 560px) { .tkm-3way { grid-template-columns: 1fr; } }
-    .tkm-3way-box {
-      padding: 8px 10px; border-radius: 10px; font-size: 11px; font-weight: 700;
-      background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(148, 163, 184, 0.2);
+    .tkm-3way-cell {
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
     }
-    .tkm-3way-box.ok {
-      border-color: rgba(34, 197, 94, 0.55); background: rgba(20, 83, 45, 0.35); color: #86efac;
+    .tkm-3way-cell.ok {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(20, 83, 45, 0.35);
+      color: #86efac;
     }
-    .tkm-cred {
-      margin-top: 10px; padding: 10px 12px; border-radius: 11px;
-      background: rgba(30, 41, 59, 0.88); border: 1px solid rgba(148, 163, 184, 0.22); font-size: 12px;
+    .tkm-secret-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      font-size: 12px;
     }
-    .tkm-stream {
-      min-height: 250px; max-height: 400px; overflow-y: auto;
-      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    .tkm-msgs {
+      min-height: 240px;
+      max-height: 390px;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
-    .tkm-bubble {
-      max-width: 85%; padding: 10px 12px; border-radius: 14px;
-      font-size: 13px; line-height: 1.5; white-space: pre-line;
-      background: rgba(30, 41, 59, 0.95); border: 1px solid rgba(148, 163, 184, 0.2);
+    .tkm-b {
+      max-width: 85%;
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-line;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.2);
     }
-    .tkm-bubble.bot {
-      align-self: flex-start; background: rgba(14, 116, 144, 0.25); border-color: rgba(34, 211, 238, 0.38);
+    .tkm-b.bot {
+      align-self: flex-start;
+      background: rgba(14, 116, 144, 0.25);
+      border-color: rgba(34, 211, 238, 0.38);
     }
-    .tkm-bubble.me {
-      align-self: flex-end; background: linear-gradient(135deg, #2563eb, #4f46e5); color: #fff; border: none;
+    .tkm-b.me {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff;
+      border: none;
     }
-    .tkm-bubble.sys {
-      align-self: center; max-width: 92%; text-align: center; font-size: 12px; background: rgba(30, 41, 59, 0.82);
+    .tkm-b.sys {
+      align-self: center;
+      max-width: 92%;
+      text-align: center;
+      font-size: 12px;
+      background: rgba(30, 41, 59, 0.82);
     }
-    .tkm-time { font-size: 10px; opacity: 0.72; margin-top: 4px; text-align: right; }
+    .tkm-b-t { font-size: 10px; opacity: 0.72; margin-top: 4px; text-align: right; }
     .tkm-chips { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 14px 12px; }
     .tkm-chip {
-      padding: 7px 11px; border-radius: 999px;
+      padding: 7px 11px;
+      border-radius: 999px;
       border: 1px solid rgba(96, 165, 250, 0.38);
-      background: rgba(37, 99, 235, 0.14); color: #bfdbfe;
-      font-size: 12px; font-weight: 700; cursor: pointer;
+      background: rgba(37, 99, 235, 0.14);
+      color: #bfdbfe;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
     }
     .tkm-acts {
-      display: flex; gap: 8px; padding: 10px 14px;
-      border-top: 1px solid rgba(148, 163, 184, 0.16); background: rgba(15, 23, 42, 0.78); flex-wrap: wrap;
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(15, 23, 42, 0.78);
+      flex-wrap: wrap;
     }
     .tkm-act {
-      flex: 1; min-width: 120px; padding: 10px 12px; border: none; border-radius: 11px;
-      font-weight: 800; font-size: 12px; color: #fff; cursor: pointer;
+      flex: 1;
+      min-width: 120px;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 11px;
+      font-weight: 800;
+      font-size: 12px;
+      color: #fff;
+      cursor: pointer;
     }
     .tkm-act-ok { background: linear-gradient(135deg, #16a34a, #15803d); }
-    .tkm-act-bot { background: linear-gradient(135deg, #0284c7, #2563eb); }
     .tkm-act-ref { background: linear-gradient(135deg, #dc2626, #991b1b); }
     .tkm-send {
-      display: flex; gap: 8px; padding: 10px 12px;
-      border-top: 1px solid rgba(148, 163, 184, 0.16); background: rgba(11, 15, 29, 0.94);
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(11, 15, 29, 0.94);
     }
     .tkm-send input {
-      flex: 1; padding: 10px 12px; border-radius: 11px;
-      border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(20, 27, 48, 0.9); color: #f8fafc; font-size: 14px;
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(20, 27, 48, 0.9);
+      color: #f8fafc;
+      font-size: 14px;
     }
     .tkm-send button {
-      padding: 10px 14px; border-radius: 11px; border: none;
-      background: #2563eb; color: #fff; font-weight: 800; cursor: pointer;
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: none;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tkm-prof-body {
+      padding: 16px;
+    }
+    .tkm-prof-items {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    @media (max-width: 520px) { .tkm-prof-items { grid-template-columns: 1fr; } }
+    .tkm-p-card {
+      padding: 12px;
+      border-radius: 13px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 13px;
     }
   </style>
 </head>
 <body>
   <div id="playerok-shell"></div>
 
-  <main class="tkm-wrap">
-    <!-- 1. GÖRÜNÜM: Sadece Sohbet Listesi -->
-    <section class="tkm-panel" id="listView">
-      <div class="tkm-top">
-        <span>Mesajlar</span>
+  <main class="tkm-app-wrap">
+    <!-- 1. SOHBETLER LİSTESİ -->
+    <section class="tkm-surface" id="viewChats">
+      <div class="tkm-bar">
+        <span style="font-weight:900;font-size:16px;">Sohbetler</span>
       </div>
-      <div id="roomList"></div>
+      <div id="chatsRows"></div>
     </section>
 
-    <!-- 2. GÖRÜNÜM: Tıklayınca Sadece Seçilen Sohbet Açılır -->
-    <section class="tkm-panel" id="roomView" style="display:none;">
-      <div class="tkm-top">
-        <div class="tkm-left">
-          <button type="button" class="tkm-back-link" onclick="showListView()">←</button>
-          <div class="tkm-av" id="headAv">🤖</div>
-          <div>
-            <div class="tkm-name" id="headName">TKM Akıllı Destek Botu</div>
-            <div class="tkm-sub" style="color:#34d399;font-weight:700;" id="headSub">7/24 aktif</div>
-          </div>
+    <!-- 2. ÖZEL KİŞİ / BOT SOHBET SAYFASI -->
+    <section class="tkm-surface" id="viewChatRoom" style="display:none;">
+      <div class="tkm-bar">
+        <div class="tkm-bar-left">
+          <button type="button" class="tkm-nav-btn" onclick="goRoute('chats')">←</button>
+          <button type="button" class="tkm-peer-click" onclick="openPeerProfileFromChat()">
+            <div class="tkm-av" id="roomAv">S</div>
+            <div>
+              <div class="tkm-title" id="roomPeerName">Satıcı</div>
+              <div class="tkm-sub" style="color:#34d399;font-weight:700;" id="roomPeerSub">Özel sohbet</div>
+            </div>
+          </button>
         </div>
-        <button type="button" class="tkm-back-link" onclick="showListView()">Listeye Dön</button>
+        <button type="button" class="tkm-nav-btn" id="roomProfBtn" onclick="openPeerProfileFromChat()">Profil</button>
       </div>
 
-      <div class="tkm-escrow" id="escrowSection" style="display:none;">
-        <div class="tkm-name" id="escProd">-</div>
-        <div class="tkm-sub" id="escMeta">-</div>
-        <div class="tkm-3way">
-          <div class="tkm-3way-box" id="boxBuyer">1. Alıcı Onayı: Bekleniyor</div>
-          <div class="tkm-3way-box ok">2. Satıcı Teslimi: Aktif</div>
-          <div class="tkm-3way-box ok" id="boxEscrow">3. TKM Emanet: Koruma Altında</div>
-        </div>
-        <div class="tkm-cred">
-          <div style="display:flex;justify-content:space-between;font-weight:800;margin-bottom:4px;">
-            <span>Teslim Bilgisi</span>
-            <button type="button" style="background:none;border:none;color:#60a5fa;font-weight:800;cursor:pointer;" id="credToggle" onclick="toggleCred()">Göster</button>
-          </div>
-          <div style="font-family:monospace;font-size:12px;word-break:break-all;" id="credOut">••••••••••••••••</div>
-        </div>
+      <div class="tkm-deal-card" id="roomDealBox" style="display:none;">
+        <div class="tkm-title" id="roomDealTitle">Sipariş</div>
+        <div class="tkm-sub" id="roomDealPrice">-</div>
+        <button type="button" class="tkm-deal-open-btn" id="openDealPageBtn">Sipariş Detayı &amp; 3 Taraflı Onay →</button>
       </div>
 
-      <div class="tkm-stream" id="chatStream"></div>
+      <div class="tkm-msgs" id="roomMsgs"></div>
 
-      <div class="tkm-chips" id="botChips">
-        <button type="button" class="tkm-chip" onclick="sendBotQ('3 taraflı emanet ve onay nasıl çalışır?')">3 Taraflı Emanet</button>
-        <button type="button" class="tkm-chip" onclick="sendBotQ('İade nasıl yapılır ve sorun yaşarsam ne olur?')">İade &amp; Sorun</button>
-        <button type="button" class="tkm-chip" onclick="sendBotQ('İlan nasıl eklenir ve komisyon oranı nedir?')">İlan &amp; %5 Komisyon</button>
-        <button type="button" class="tkm-chip" onclick="sendBotQ('1 USD = 19.2 TMT kur, TL ve Ruble dönüşümü nasıl?')">Kurlar (19.2 TMT)</button>
-      </div>
-
-      <div class="tkm-acts" id="orderActs" style="display:none;">
-        <button type="button" class="tkm-act tkm-act-ok" id="btnApprove" onclick="doApprove()">Onayla &amp; Aktar</button>
-        <button type="button" class="tkm-act tkm-act-bot" onclick="sendBotQ('Bu siparişteki teslim ve onay adımlarını kontrol et.')">Destek Botu</button>
-        <button type="button" class="tkm-act tkm-act-ref" id="btnRefund" onclick="doRefund()">İade Et</button>
+      <div class="tkm-chips" id="roomBotChips" style="display:none;">
+        <button type="button" class="tkm-chip" onclick="askBot('3 taraflı emanet ve onay nasıl işler?')">3 Taraflı Emanet</button>
+        <button type="button" class="tkm-chip" onclick="askBot('İade nasıl yapılır ve sorun yaşarsam ne olur?')">İade &amp; Sorun</button>
+        <button type="button" class="tkm-chip" onclick="askBot('İlan ekleme ve %5 komisyon nasıl çalışır?')">İlan &amp; %5 Komisyon</button>
+        <button type="button" class="tkm-chip" onclick="askBot('1 USD = 19.2 TMT kur, TL ve Ruble dönüşümü nasıl?')">Kurlar (19.2 TMT)</button>
       </div>
 
       <div class="tkm-send">
-        <input type="text" id="chatInput" placeholder="Mesaj yaz..." onkeydown="if(event.key==='Enter')sendMsg()" />
-        <button type="button" onclick="sendMsg()">Gönder</button>
+        <input type="text" id="roomInput" placeholder="Mesaj yaz..." onkeydown="if(event.key==='Enter')sendRoomMessage()" />
+        <button type="button" onclick="sendRoomMessage()">Gönder</button>
+      </div>
+    </section>
+
+    <!-- 3. SİPARİŞ / İŞLEM & 3 TARAFLI ONAY / İADE SAYFASI -->
+    <section class="tkm-surface" id="viewDeal" style="display:none;">
+      <div class="tkm-bar">
+        <div class="tkm-bar-left">
+          <button type="button" class="tkm-nav-btn" id="dealBackBtn">←</button>
+          <div>
+            <div class="tkm-title" id="dealPageTitle">Sipariş İşlemi</div>
+            <div class="tkm-sub" style="color:#fbbf24;font-weight:700;" id="dealPageStatus">3 taraflı emanet</div>
+          </div>
+        </div>
+        <button type="button" class="tkm-nav-btn" id="dealSellerBtn">Satıcı Profili</button>
+      </div>
+
+      <div class="tkm-deal-card" style="margin-bottom:12px;">
+        <div class="tkm-title" id="dealItemName">-</div>
+        <div class="tkm-sub" id="dealItemMeta">-</div>
+
+        <div class="tkm-3way">
+          <div class="tkm-3way-cell" id="wBuyer">1. Alıcı Onayı: Bekleniyor</div>
+          <div class="tkm-3way-cell ok">2. Satıcı Teslimi: İletildi</div>
+          <div class="tkm-3way-cell ok" id="wEscrow">3. TKM Emanet: Koruma Altında</div>
+        </div>
+
+        <div class="tkm-secret-box">
+          <div style="display:flex;justify-content:space-between;font-weight:800;margin-bottom:4px;">
+            <span>Teslim / Hesap Verisi</span>
+            <button type="button" class="tkm-nav-btn" style="padding:0;" id="dealRevealBtn" onclick="toggleDealCred()">Göster</button>
+          </div>
+          <div style="font-family:monospace;font-size:12px;word-break:break-all;" id="dealCredVal">••••••••••••••••</div>
+        </div>
+      </div>
+
+      <div class="tkm-acts">
+        <button type="button" class="tkm-act tkm-act-ok" id="dealConfirmBtn" onclick="confirmDealAction()">Onayla &amp; Ödemeyi Aktar</button>
+        <button type="button" class="tkm-act tkm-act-ref" id="dealRefundBtn" onclick="refundDealAction()">İade Et</button>
+      </div>
+
+      <div class="tkm-prof-body" style="padding-top:10px;">
+        <div class="tkm-sub" id="dealResultNote" style="color:#4ade80;font-weight:700;"></div>
+      </div>
+    </section>
+
+    <!-- 4. SATICI / KULLANICI PROFİL SAYFASI -->
+    <section class="tkm-surface" id="viewSeller" style="display:none;">
+      <div class="tkm-bar">
+        <div class="tkm-bar-left">
+          <button type="button" class="tkm-nav-btn" onclick="goRoute('chats')">←</button>
+          <div class="tkm-av" id="profAv">S</div>
+          <div>
+            <div class="tkm-title" id="profTitle">Profil</div>
+            <div class="tkm-sub" style="color:#fde047;font-weight:700;">★ 5.0 • Onaylı Profil</div>
+          </div>
+        </div>
+        <button type="button" class="tkm-nav-btn" id="profChatBackBtn">Sohbete Dön</button>
+      </div>
+
+      <div class="tkm-prof-body">
+        <div class="tkm-sub">Kullanıcının aktif ilanları ve işlemleri:</div>
+        <div class="tkm-prof-items" id="profItemsGrid"></div>
       </div>
     </section>
   </main>
@@ -207,15 +382,15 @@
       mountPlayerokShell("messages", "", true);
     }
 
-    const BOT_ROOM = "tkm-bot";
-    const qp = new URLSearchParams(location.search);
-    const directOrder = (qp.get("order") || "").trim();
-    let activeRoom = directOrder ? ("order-" + directOrder) : null;
-    let ordersList = [];
-    let currentOrd = null;
-    let credShown = false;
+    const BOT_CHAT_ID = "bot-support";
+    let allOrders = [];
+    let allProducts = [];
+    let currentChatId = BOT_CHAT_ID;
+    let currentPeerName = "TKM Destek Botu";
+    let currentOrderObj = null;
+    let dealCredVisible = false;
 
-    function escX(s) {
+    function escH(s) {
       return String(s || "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
@@ -223,11 +398,11 @@
         .replace(/"/g, "&quot;");
     }
 
-    function nowStr() {
+    function nowClock() {
       return new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
     }
 
-    function meName() {
+    function myName() {
       if (typeof getUser === "function") {
         const u = getUser();
         if (u && u.username && u.username !== "Myhman") return u.username;
@@ -235,270 +410,380 @@
       return "Kullanıcı";
     }
 
-    function storeKey(r) {
-      return "tkm_msgs_" + r;
+    function chatKey(cid) {
+      return "tkm_priv_thread_" + cid;
     }
 
-    function loadMsgs(r) {
+    function readChat(cid) {
       try {
-        const d = JSON.parse(localStorage.getItem(storeKey(r)) || "null");
+        const d = JSON.parse(localStorage.getItem(chatKey(cid)) || "null");
         if (Array.isArray(d)) return d;
       } catch (_) {}
-      if (r === BOT_ROOM) {
+      if (cid === BOT_CHAT_ID) {
         return [{
-          sender: "TKM Akıllı Destek Botu",
+          sender: "TKM Destek Botu",
           isBot: true,
-          text: "Merhaba! Ben TKM Akıllı Destek Botuyum. 3 taraflı emanet, iade, ilan verme (%5 komisyon), kur (1 USD = 19.2 TMT) ve site içi tüm konularda sorabilirsin.",
-          time: nowStr()
+          text: "Merhaba! Ben TKM Destek Botuyum. 3 taraflı emanet, iade, ilan verme (%5 komisyon), kur (1 USD = 19.2 TMT) ve site hakkında her şeyi sorabilirsin.",
+          time: nowClock()
         }];
       }
       return [];
     }
 
-    function saveMsgs(r, arr) {
-      localStorage.setItem(storeKey(r), JSON.stringify(arr));
+    function writeChat(cid, list) {
+      localStorage.setItem(chatKey(cid), JSON.stringify(list));
     }
 
-    function botAnswer(qRaw) {
+    function smartBotAnswer(qRaw) {
       const q = (qRaw || "").toLowerCase();
       if (q.includes("iade") || q.includes("sorun") || q.includes("refund")) {
-        return "Sorun yaşarsan sohbetten yazabilir ve 'İade Et' butonuna basabilirsin. İade tamamlandığında tutar alıcıya iade edilir.";
+        return "İade ve Sorun:\n• Sorun yaşarsan sohbetten yazabilir veya sipariş sayfasından 'İade Et' butonuna basabilirsin.\n• İade tamamlandığında tutar alıcıya iade edilir.";
       }
       if (q.includes("onay") || q.includes("emanet") || q.includes("3")) {
-        return "3 taraflı emanette teslim bilgilerini kontrol ettikten sonra 'Onayla & Aktar' butonuna bastığında işlem onaylanır ve tutar satıcıya geçer.";
+        return "3 Taraflı Emanet:\n1. Ödeme emanette tutulur.\n2. Teslim / hesap bilgilerini kontrol edersin.\n3. Sorun yoksa 'Onayla & Ödemeyi Aktar' ile işlem onaylanır.";
       }
       if (q.includes("kur") || q.includes("dolar") || q.includes("usd") || q.includes("tmt") || q.includes("ruble") || q.includes("rub") || q.includes("tl")) {
-        return "1 USD = 19.2 TMT baz alınır; dil ve para birimine göre TRY (₺) ve RUB (₽) karşılıkları otomatik hesaplanır.";
+        return "Kurlar:\n• 1 USD = 19.2 TMT baz alınır.\n• Seçilen dil ve para birimine göre TRY (₺) ve RUB (₽) karşılıkları otomatik çevrilir.";
       }
       if (q.includes("ilan") || q.includes("sat") || q.includes("komisyon")) {
-        return "İlan eklerken oyun veya uygulamaya özel alanlar açılır; platform komisyonu %5'tir.";
+        return "İlan ve Komisyon:\n• Oyun veya uygulamayı seçtiğinde o platforma özel alanlar açılır.\n• Komisyon %5'tir; net kazancın satış fiyatından %5 düşülerek hesaplanır.";
       }
       return "Sorunu aldım. 3 taraflı emanet, iade, ilan/%5 komisyon veya 1 USD = 19.2 TMT kur hakkında sorabilirsin.";
     }
 
-    async function initPage() {
-      if (typeof sbGet === "function") {
-        try {
-          const rows = await sbGet("orders");
-          if (Array.isArray(rows)) ordersList = rows;
-        } catch (_) {}
-      }
-      renderRoomList();
-      if (activeRoom) {
-        openRoom(activeRoom);
-      } else {
-        showListView();
-      }
+    function goRoute(view, extra = {}) {
+      const url = new URL(location.href);
+      url.searchParams.set("view", view);
+      if (extra.chat !== undefined) url.searchParams.set("chat", extra.chat);
+      if (extra.order !== undefined) url.searchParams.set("order", extra.order);
+      if (extra.name !== undefined) url.searchParams.set("name", extra.name);
+      history.pushState({}, "", url.toString());
+      renderByUrl();
     }
 
-    function showListView() {
-      activeRoom = null;
-      document.getElementById("listView").style.display = "block";
-      document.getElementById("roomView").style.display = "none";
-      renderRoomList();
+    function hideAllViews() {
+      document.getElementById("viewChats").style.display = "none";
+      document.getElementById("viewChatRoom").style.display = "none";
+      document.getElementById("viewDeal").style.display = "none";
+      document.getElementById("viewSeller").style.display = "none";
     }
 
-    function renderRoomList() {
-      const box = document.getElementById("roomList");
-      const botItem = `
-        <button type="button" class="tkm-item" onclick="openRoom('${BOT_ROOM}')">
-          <div class="tkm-left">
-            <div class="tkm-av">🤖</div>
+    function renderChatsList() {
+      const box = document.getElementById("chatsRows");
+      const botMsgs = readChat(BOT_CHAT_ID);
+      const botLast = botMsgs[botMsgs.length - 1];
+
+      const rows = [
+        `<button type="button" class="tkm-list-row" onclick="goRoute('chat',{chat:'${BOT_CHAT_ID}',name:'TKM Destek Botu'})">
+          <div class="tkm-bar-left">
+            <div class="tkm-av bot">🤖</div>
             <div style="min-width:0;">
-              <div class="tkm-name">TKM Akıllı Destek Botu</div>
-              <div class="tkm-sub">Site hakkında her şeyi bilir • 7/24 canlı destek</div>
+              <div class="tkm-title">TKM Destek Botu</div>
+              <div class="tkm-sub">${escH(botLast ? botLast.text : "7/24 akıllı site asistanı")}</div>
             </div>
           </div>
-          <span style="font-size:11px;color:#34d399;font-weight:800;">BOT</span>
-        </button>
-      `;
+          <span class="tkm-time">${escH(botLast ? botLast.time : "")}</span>
+        </button>`
+      ];
 
-      const orderItems = ordersList.slice(0, 8).map(o => {
+      allOrders.slice(0, 10).forEach(o => {
         const oid = String(o.id || o.order_code);
-        const rid = "order-" + oid;
-        const seller = o.seller || "Satıcı";
-        const sub = o.refund_completed || o.status === "refunded"
+        const cid = "chat-" + oid;
+        const peer = o.seller || "Satıcı";
+        const msgs = readChat(cid);
+        const last = msgs[msgs.length - 1];
+        const fallback = o.refund_completed || o.status === "refunded"
           ? "İade edildi"
           : (o.buyer_confirmed || o.status === "completed")
-            ? "Onaylandı"
+            ? "Teslim onaylandı"
             : `${o.product_title || "Sipariş"} • Emanette`;
-        return `
-          <button type="button" class="tkm-item" onclick="openRoom('${escX(rid)}')">
-            <div class="tkm-left">
-              <div class="tkm-av user">${escX(seller.charAt(0).toUpperCase() || "S")}</div>
+
+        rows.push(`
+          <button type="button" class="tkm-list-row" onclick="goRoute('chat',{chat:'${escH(cid)}',order:'${escH(oid)}',name:'${escH(peer)}'})">
+            <div class="tkm-bar-left">
+              <div class="tkm-av">${escH(peer.charAt(0).toUpperCase() || "S")}</div>
               <div style="min-width:0;">
-                <div class="tkm-name">${escX(seller)} — ${escX(o.product_title || "Sipariş")}</div>
-                <div class="tkm-sub">${escX(sub)}</div>
+                <div class="tkm-title">${escH(peer)}</div>
+                <div class="tkm-sub">${escH(last ? last.text : fallback)}</div>
               </div>
             </div>
-            <span style="font-size:11px;color:#fbbf24;font-weight:800;">${escX(o.order_code || "")}</span>
+            <span class="tkm-time">${escH(last ? last.time : "")}</span>
           </button>
-        `;
-      }).join("");
+        `);
+      });
 
-      box.innerHTML = botItem + orderItems;
+      box.innerHTML = rows.join("");
     }
 
-    function openRoom(rid) {
-      activeRoom = rid;
-      credShown = false;
-      document.getElementById("credToggle").textContent = "Göster";
-      document.getElementById("listView").style.display = "none";
-      document.getElementById("roomView").style.display = "block";
+    function openPeerProfileFromChat() {
+      if (currentChatId === BOT_CHAT_ID) return;
+      goRoute("seller", { name: currentPeerName, chat: currentChatId, order: currentOrderObj ? String(currentOrderObj.id || currentOrderObj.order_code) : "" });
+    }
 
-      const isBot = rid === BOT_ROOM;
-      currentOrd = isBot
-        ? null
-        : (ordersList.find(o => ("order-" + String(o.id || o.order_code)) === rid) || null);
+    function renderChatRoom(cid, oid, peerName) {
+      hideAllViews();
+      document.getElementById("viewChatRoom").style.display = "block";
 
-      const av = document.getElementById("headAv");
-      const nameEl = document.getElementById("headName");
-      const subEl = document.getElementById("headSub");
-      const escSec = document.getElementById("escrowSection");
-      const acts = document.getElementById("orderActs");
-      const chips = document.getElementById("botChips");
+      currentChatId = cid || BOT_CHAT_ID;
+      currentPeerName = peerName || (currentChatId === BOT_CHAT_ID ? "TKM Destek Botu" : "Satıcı");
+      currentOrderObj = oid
+        ? (allOrders.find(o => String(o.id) === String(oid) || String(o.order_code) === String(oid)) || null)
+        : null;
 
-      if (isBot) {
-        av.textContent = "🤖";
-        av.className = "tkm-av";
-        nameEl.textContent = "TKM Akıllı Destek Botu";
-        subEl.textContent = "7/24 aktif";
-        escSec.style.display = "none";
-        acts.style.display = "none";
-        chips.style.display = "flex";
-      } else if (currentOrd) {
-        const seller = currentOrd.seller || "Satıcı";
-        av.textContent = seller.charAt(0).toUpperCase() || "S";
-        av.className = "tkm-av user";
-        nameEl.textContent = `${seller} (Alıcı ↔ Satıcı)`;
-        subEl.textContent = "3 taraflı emanet";
-        escSec.style.display = "block";
-        acts.style.display = "flex";
-        chips.style.display = "none";
+      const isBot = currentChatId === BOT_CHAT_ID;
+      const av = document.getElementById("roomAv");
+      av.textContent = isBot ? "🤖" : (currentPeerName.charAt(0).toUpperCase() || "S");
+      av.className = isBot ? "tkm-av bot" : "tkm-av";
 
-        document.getElementById("escProd").textContent = currentOrd.product_title || "Sipariş";
-        const pTxt = typeof formatConvertedPrice === "function"
-          ? formatConvertedPrice(currentOrd.price_tmt || 0)
-          : `${Number(currentOrd.price_tmt || 0).toFixed(2)} TMT`;
-        document.getElementById("escMeta").textContent = `Tutar: ${pTxt} • Satıcı: ${seller}`;
+      document.getElementById("roomPeerName").textContent = currentPeerName;
+      document.getElementById("roomPeerSub").textContent = isBot ? "7/24 aktif • Destek botu" : "Özel sohbet • Profil için tıkla";
+      document.getElementById("roomProfBtn").style.display = isBot ? "none" : "inline-block";
+      document.getElementById("roomBotChips").style.display = isBot ? "flex" : "none";
 
-        const done = Boolean(currentOrd.buyer_confirmed || currentOrd.status === "completed");
-        const ref = Boolean(currentOrd.refund_completed || currentOrd.status === "refunded");
-        const bBox = document.getElementById("boxBuyer");
-        const eBox = document.getElementById("boxEscrow");
-
-        if (done) {
-          bBox.className = "tkm-3way-box ok";
-          bBox.textContent = "1. Alıcı Onayı: Onaylandı";
-          eBox.className = "tkm-3way-box ok";
-          eBox.textContent = "3. TKM Emanet: Aktarıldı";
-          document.getElementById("btnApprove").disabled = true;
-          document.getElementById("btnRefund").disabled = true;
-        } else if (ref) {
-          bBox.textContent = "1. Alıcı: İade Etti";
-          eBox.className = "tkm-3way-box";
-          eBox.textContent = "3. TKM Emanet: İade Edildi";
-          document.getElementById("btnApprove").disabled = true;
-          document.getElementById("btnRefund").disabled = true;
-        }
+      const dealBox = document.getElementById("roomDealBox");
+      if (currentOrderObj) {
+        dealBox.style.display = "block";
+        document.getElementById("roomDealTitle").textContent = currentOrderObj.product_title || "Sipariş";
+        const priceTxt = typeof formatConvertedPrice === "function"
+          ? formatConvertedPrice(currentOrderObj.price_tmt || 0)
+          : `${Number(currentOrderObj.price_tmt || 0).toFixed(2)} TMT`;
+        document.getElementById("roomDealPrice").textContent = `Tutar: ${priceTxt}`;
+        document.getElementById("openDealPageBtn").onclick = () => {
+          goRoute("deal", {
+            order: String(currentOrderObj.id || currentOrderObj.order_code),
+            chat: currentChatId,
+            name: currentPeerName
+          });
+        };
+      } else {
+        dealBox.style.display = "none";
       }
 
-      renderStream();
+      paintRoomMessages();
     }
 
-    function toggleCred() {
-      if (!currentOrd) return;
-      credShown = !credShown;
-      document.getElementById("credToggle").textContent = credShown ? "Gizle" : "Göster";
-      document.getElementById("credOut").textContent = credShown
-        ? `${currentOrd.account_login || "-"} / ${currentOrd.account_password || "-"} ${currentOrd.account_extra ? "• " + currentOrd.account_extra : ""}`
-        : "••••••••••••••••";
-    }
-
-    function renderStream() {
-      const feed = document.getElementById("chatStream");
-      const list = loadMsgs(activeRoom);
-      const me = meName();
+    function paintRoomMessages() {
+      const feed = document.getElementById("roomMsgs");
+      const list = readChat(currentChatId);
+      const me = myName();
 
       if (!list.length) {
-        feed.innerHTML = `<div class="tkm-bubble sys">Henüz mesaj yok.</div>`;
+        feed.innerHTML = `<div class="tkm-b sys">Bu sohbete henüz mesaj yazılmadı. Yalnızca iki taraf görür.</div>`;
         return;
       }
 
       feed.innerHTML = list.map(m => {
-        if (m.sys) return `<div class="tkm-bubble sys">${escX(m.text)}</div>`;
-        if (m.isBot) return `<div class="tkm-bubble bot"><div>${escX(m.text)}</div><div class="tkm-time">${escX(m.sender)} • ${escX(m.time)}</div></div>`;
+        if (m.sys) return `<div class="tkm-b sys">${escH(m.text)}</div>`;
+        if (m.isBot) return `<div class="tkm-b bot"><div>${escH(m.text)}</div><div class="tkm-b-t">${escH(m.sender)} • ${escH(m.time)}</div></div>`;
         const mine = m.sender === me;
-        return `<div class="tkm-bubble ${mine ? "me" : ""}"><div>${escX(m.text)}</div><div class="tkm-time">${escX(m.sender)} • ${escX(m.time)}</div></div>`;
+        return `<div class="tkm-b ${mine ? "me" : ""}"><div>${escH(m.text)}</div><div class="tkm-b-t">${escH(m.sender)} • ${escH(m.time)}</div></div>`;
       }).join("");
       feed.scrollTop = feed.scrollHeight;
     }
 
-    function sendBotQ(qText) {
-      if (!activeRoom) return;
-      const list = loadMsgs(activeRoom);
-      list.push({ sender: meName(), text: qText, time: nowStr() });
-      list.push({ sender: "TKM Akıllı Destek Botu", isBot: true, text: botAnswer(qText), time: nowStr() });
-      saveMsgs(activeRoom, list);
-      renderStream();
+    function askBot(qText) {
+      const list = readChat(currentChatId);
+      list.push({ sender: myName(), text: qText, time: nowClock() });
+      list.push({ sender: "TKM Destek Botu", isBot: true, text: smartBotAnswer(qText), time: nowClock() });
+      writeChat(currentChatId, list);
+      paintRoomMessages();
     }
 
-    async function sendMsg() {
-      if (!activeRoom) return;
-      const inp = document.getElementById("chatInput");
+    async function sendRoomMessage() {
+      const inp = document.getElementById("roomInput");
       const text = (inp.value || "").trim();
       if (!text) return;
 
-      const list = loadMsgs(activeRoom);
-      list.push({ sender: meName(), text, time: nowStr() });
-      if (activeRoom === BOT_ROOM) {
-        list.push({ sender: "TKM Akıllı Destek Botu", isBot: true, text: botAnswer(text), time: nowStr() });
+      const list = readChat(currentChatId);
+      list.push({ sender: myName(), text, time: nowClock() });
+      if (currentChatId === BOT_CHAT_ID) {
+        list.push({ sender: "TKM Destek Botu", isBot: true, text: smartBotAnswer(text), time: nowClock() });
       }
-      saveMsgs(activeRoom, list);
+      writeChat(currentChatId, list);
       inp.value = "";
-      renderStream();
+      paintRoomMessages();
 
       if (window.tkmSb) {
         try {
           await window.tkmSb.from("order_messages").insert({
-            order_id: activeRoom,
-            sender_name: meName(),
+            order_id: currentChatId,
+            sender_name: myName(),
             message_text: text
           });
         } catch (_) {}
       }
     }
 
-    async function doApprove() {
-      if (!currentOrd) return;
-      currentOrd.buyer_confirmed = true;
-      currentOrd.seller_confirmed = true;
-      currentOrd.status = "completed";
-      currentOrd.escrow_status = "released";
-      const list = loadMsgs(activeRoom);
-      list.push({ sys: true, text: "3 taraflı onay tamamlandı. Tutar satıcıya aktarıldı." });
-      saveMsgs(activeRoom, list);
-      if (typeof sbPatch === "function" && currentOrd.id) {
-        try { await sbPatch("orders", currentOrd.id, { buyer_confirmed: true, seller_confirmed: true, status: "completed", escrow_status: "released" }); } catch (_) {}
+    function renderDealPage(oid, cid, peerName) {
+      hideAllViews();
+      document.getElementById("viewDeal").style.display = "block";
+      dealCredVisible = false;
+      document.getElementById("dealRevealBtn").textContent = "Göster";
+      document.getElementById("dealCredVal").textContent = "••••••••••••••••";
+      document.getElementById("dealResultNote").textContent = "";
+
+      currentOrderObj = allOrders.find(o => String(o.id) === String(oid) || String(o.order_code) === String(oid)) || null;
+      const seller = (currentOrderObj && currentOrderObj.seller) || peerName || "Satıcı";
+      const backChat = cid || (currentOrderObj ? "chat-" + String(currentOrderObj.id || currentOrderObj.order_code) : BOT_CHAT_ID);
+
+      document.getElementById("dealBackBtn").onclick = () => goRoute("chat", { chat: backChat, order: oid, name: seller });
+      document.getElementById("dealSellerBtn").onclick = () => goRoute("seller", { name: seller, chat: backChat, order: oid });
+
+      if (!currentOrderObj) {
+        document.getElementById("dealItemName").textContent = "Sipariş kaydı bulunamadı";
+        document.getElementById("dealItemMeta").textContent = "";
+        return;
       }
-      openRoom(activeRoom);
+
+      const priceStr = typeof formatConvertedPrice === "function"
+        ? formatConvertedPrice(currentOrderObj.price_tmt || 0)
+        : `${Number(currentOrderObj.price_tmt || 0).toFixed(2)} TMT`;
+
+      document.getElementById("dealItemName").textContent = currentOrderObj.product_title || "Sipariş";
+      document.getElementById("dealItemMeta").textContent = `Satıcı: ${seller} • Tutar: ${priceStr} • Kod: ${currentOrderObj.order_code || currentOrderObj.id}`;
+
+      const done = Boolean(currentOrderObj.buyer_confirmed || currentOrderObj.status === "completed");
+      const ref = Boolean(currentOrderObj.refund_completed || currentOrderObj.status === "refunded");
+
+      const wBuyer = document.getElementById("wBuyer");
+      const wEscrow = document.getElementById("wEscrow");
+
+      if (done) {
+        document.getElementById("dealPageStatus").textContent = "Tamamlandı • Ödeme aktarıldı";
+        wBuyer.className = "tkm-3way-cell ok";
+        wBuyer.textContent = "1. Alıcı Onayı: Onaylandı";
+        wEscrow.className = "tkm-3way-cell ok";
+        wEscrow.textContent = "3. TKM Emanet: Aktarıldı";
+        document.getElementById("dealConfirmBtn").disabled = true;
+        document.getElementById("dealRefundBtn").disabled = true;
+      } else if (ref) {
+        document.getElementById("dealPageStatus").textContent = "İade edildi";
+        wBuyer.textContent = "1. Alıcı: İade Etti";
+        wEscrow.className = "tkm-3way-cell";
+        wEscrow.textContent = "3. TKM Emanet: İade Edildi";
+        document.getElementById("dealConfirmBtn").disabled = true;
+        document.getElementById("dealRefundBtn").disabled = true;
+      } else {
+        document.getElementById("dealPageStatus").textContent = "Emanette • Onay veya iade bekleniyor";
+        wBuyer.className = "tkm-3way-cell";
+        wBuyer.textContent = "1. Alıcı Onayı: Bekleniyor";
+        wEscrow.className = "tkm-3way-cell ok";
+        wEscrow.textContent = "3. TKM Emanet: Koruma Altında";
+        document.getElementById("dealConfirmBtn").disabled = false;
+        document.getElementById("dealRefundBtn").disabled = false;
+      }
     }
 
-    async function doRefund() {
-      if (!currentOrd) return;
-      currentOrd.refund_completed = true;
-      currentOrd.status = "refunded";
-      currentOrd.escrow_status = "refunded";
-      const list = loadMsgs(activeRoom);
-      list.push({ sys: true, text: "İade tamamlandı. Tutar alıcıya iade edildi." });
-      saveMsgs(activeRoom, list);
-      if (typeof sbPatch === "function" && currentOrd.id) {
-        try { await sbPatch("orders", currentOrd.id, { refund_completed: true, status: "refunded", escrow_status: "refunded" }); } catch (_) {}
-      }
-      openRoom(activeRoom);
+    function toggleDealCred() {
+      if (!currentOrderObj) return;
+      dealCredVisible = !dealCredVisible;
+      document.getElementById("dealRevealBtn").textContent = dealCredVisible ? "Gizle" : "Göster";
+      document.getElementById("dealCredVal").textContent = dealCredVisible
+        ? `${currentOrderObj.account_login || "-"} / ${currentOrderObj.account_password || "-"} ${currentOrderObj.account_extra ? "• " + currentOrderObj.account_extra : ""}`
+        : "••••••••••••••••";
     }
 
-    document.addEventListener("DOMContentLoaded", initPage);
+    async function confirmDealAction() {
+      if (!currentOrderObj) return;
+      currentOrderObj.buyer_confirmed = true;
+      currentOrderObj.seller_confirmed = true;
+      currentOrderObj.status = "completed";
+      currentOrderObj.escrow_status = "released";
+
+      const cid = "chat-" + String(currentOrderObj.id || currentOrderObj.order_code);
+      const list = readChat(cid);
+      list.push({ sys: true, text: "Sipariş onaylandı, ödeme satıcıya aktarıldı." });
+      writeChat(cid, list);
+
+      if (typeof sbPatch === "function" && currentOrderObj.id) {
+        try { await sbPatch("orders", currentOrderObj.id, { buyer_confirmed: true, seller_confirmed: true, status: "completed", escrow_status: "released" }); } catch (_) {}
+      }
+
+      document.getElementById("dealResultNote").style.color = "#4ade80";
+      document.getElementById("dealResultNote").textContent = "✓ İşlem onaylandı ve tutar satıcıya aktarıldı.";
+      renderDealPage(String(currentOrderObj.id || currentOrderObj.order_code), cid, currentOrderObj.seller);
+    }
+
+    async function refundDealAction() {
+      if (!currentOrderObj) return;
+      currentOrderObj.refund_completed = true;
+      currentOrderObj.status = "refunded";
+      currentOrderObj.escrow_status = "refunded";
+
+      const cid = "chat-" + String(currentOrderObj.id || currentOrderObj.order_code);
+      const list = readChat(cid);
+      list.push({ sys: true, text: "İade edildi, tutar alıcıya geri döndü." });
+      writeChat(cid, list);
+
+      if (typeof sbPatch === "function" && currentOrderObj.id) {
+        try { await sbPatch("orders", currentOrderObj.id, { refund_completed: true, status: "refunded", escrow_status: "refunded" }); } catch (_) {}
+      }
+
+      document.getElementById("dealResultNote").style.color = "#f87171";
+      document.getElementById("dealResultNote").textContent = "↩ İade tamamlandı.";
+      renderDealPage(String(currentOrderObj.id || currentOrderObj.order_code), cid, currentOrderObj.seller);
+    }
+
+    function renderSellerProfile(name, cid, oid) {
+      hideAllViews();
+      document.getElementById("viewSeller").style.display = "block";
+
+      const sName = name || "Satıcı";
+      document.getElementById("profAv").textContent = sName.charAt(0).toUpperCase() || "S";
+      document.getElementById("profTitle").textContent = sName;
+      document.getElementById("profChatBackBtn").onclick = () => goRoute("chat", {
+        chat: cid || (oid ? "chat-" + oid : BOT_CHAT_ID),
+        order: oid || "",
+        name: sName
+      });
+
+      const sellerProds = allProducts.filter(p => String(p.seller || "").toLowerCase() === sName.toLowerCase());
+      const grid = document.getElementById("profItemsGrid");
+
+      if (!sellerProds.length) {
+        grid.innerHTML = `<div class="tkm-p-card"><div class="tkm-title">${escH(sName)}</div><div class="tkm-sub">Bu satıcıya ait listelenmiş ürün görünmüyor.</div></div>`;
+        return;
+      }
+
+      grid.innerHTML = sellerProds.map(p => {
+        const pTxt = typeof formatConvertedPrice === "function"
+          ? formatConvertedPrice(p.price_tmt || 0)
+          : `${Number(p.price_tmt || 0).toFixed(2)} TMT`;
+        return `
+          <div class="tkm-p-card">
+            <div class="tkm-title">${escH(p.title)}</div>
+            <div class="tkm-sub" style="color:#34d399;font-weight:800;margin-top:4px;">${escH(pTxt)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderByUrl() {
+      const p = new URLSearchParams(location.search);
+      const view = p.get("view") || (p.get("order") ? "deal" : "chats");
+      const chat = p.get("chat") || (p.get("order") ? "chat-" + p.get("order") : BOT_CHAT_ID);
+      const order = p.get("order") || "";
+      const name = p.get("name") || "";
+
+      if (view === "chat") renderChatRoom(chat, order, name);
+      else if (view === "deal") renderDealPage(order, chat, name);
+      else if (view === "seller") renderSellerProfile(name, chat, order);
+      else {
+        hideAllViews();
+        document.getElementById("viewChats").style.display = "block";
+        renderChatsList();
+      }
+    }
+
+    window.addEventListener("popstate", renderByUrl);
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof sbGet === "function") {
+        try { allOrders = await sbGet("orders"); } catch (_) {}
+        try { allProducts = await sbGet("products"); } catch (_) {}
+      }
+      renderByUrl();
+    });
   </script>
   <script src="tracker.js"></script>
 </body>
