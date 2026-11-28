@@ -3,102 +3,491 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TKM Market — Mesajlar</title>
+  <title>TKM Market — Sipariş Mesajları, Onay &amp; İade</title>
+  <link rel="stylesheet" href="assets/tkm.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="tkm-global-fix.js"></script>
   <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; font-family: system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at 50% 0%, #1d294d 0%, #0b0f1d 58%, #070a14 100%);
-      color: #f8fafc; min-height: 100vh; padding: 14px 14px 86px;
+    .tkm-chat-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px 14px 96px;
     }
-    .wrap { max-width: 600px; margin: 0 auto; }
-    .topbar {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 10px 14px; border-radius: 14px; background: #141b30;
-      border: 1px solid rgba(148,163,184,.16); margin-bottom: 12px;
+    .tkm-chat-card {
+      background: rgba(20, 27, 48, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.3);
     }
-    .topbar a { color: #93c5fd; text-decoration: none; font-weight: 800; font-size: 13px; }
-    .card {
-      background: #141b30; border: 1px solid rgba(148,163,184,.16);
-      border-radius: 16px; padding: 15px;
+    .tkm-order-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
     }
-    .msg-list {
-      min-height: 220px; max-height: 360px; overflow-y: auto;
-      display: flex; flex-direction: column; gap: 8px;
-      background: #0b1020; border: 1px solid rgba(148,163,184,.14);
-      border-radius: 12px; padding: 12px; margin-bottom: 10px;
+    .tkm-order-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
     }
-    .bubble {
-      background: #1b2440; border: 1px solid rgba(96,165,250,.22);
-      border-radius: 11px; padding: 9px 11px; font-size: 13px;
+    .tkm-order-sub {
+      font-size: 12px;
+      opacity: 0.8;
+      margin-top: 4px;
     }
-    .meta { font-size: 11px; color: #94a3b8; margin-bottom: 3px; }
-    .row { display: flex; gap: 8px; }
-    input {
-      flex: 1; padding: 11px 12px; border-radius: 10px;
-      border: 1px solid rgba(148,163,184,.2); background: #0b1020; color: #fff; font-size: 14px;
+    .tkm-badge {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
     }
-    button {
-      padding: 11px 15px; border-radius: 10px; border: none;
-      background: #2563eb; color: #fff; font-weight: 800; cursor: pointer;
+    .tkm-badge.ok {
+      background: rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+    .tkm-badge.refund {
+      background: rgba(239, 68, 68, 0.18);
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .tkm-secret-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 13px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px dashed rgba(96, 165, 250, 0.45);
+      font-size: 13px;
+    }
+    .tkm-msg-stream {
+      min-height: 210px;
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(11, 15, 29, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      margin-bottom: 11px;
+    }
+    .tkm-bubble {
+      max-width: 84%;
+      padding: 10px 12px;
+      border-radius: 13px;
+      font-size: 13px;
+      line-height: 1.45;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .tkm-bubble.mine {
+      align-self: flex-end;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(37, 99, 235, 0.35));
+      border-color: rgba(96, 165, 250, 0.45);
+    }
+    .tkm-bubble-meta {
+      font-size: 11px;
+      opacity: 0.72;
+      margin-bottom: 3px;
+      font-weight: 700;
+    }
+    .tkm-send-bar {
+      display: flex;
+      gap: 8px;
+    }
+    .tkm-send-bar input {
+      flex: 1;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(11, 15, 29, 0.88);
+      color: #f8fafc;
+      font-size: 14px;
+    }
+    .tkm-btn {
+      padding: 11px 15px;
+      border: none;
+      border-radius: 11px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      color: #fff;
+    }
+    .tkm-btn-send { background: #2563eb; }
+    .tkm-btn-approve {
+      flex: 1;
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      padding: 12px 14px;
+    }
+    .tkm-btn-refund {
+      flex: 1;
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      padding: 12px 14px;
+    }
+    .tkm-actions-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .tkm-rating-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .tkm-star-btn {
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      background: rgba(250, 204, 21, 0.12);
+      color: #fde047;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tkm-notice {
+      margin-top: 9px;
+      font-size: 12px;
+      font-weight: 700;
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="topbar">
-      <a href="index.html">← Ana Sayfa</a>
-      <div class="tkm-top-right"></div>
-    </div>
+  <div id="playerok-shell"></div>
 
-    <div class="card">
-      <div style="font-weight:900;font-size:16px;margin-bottom:10px;">Mesajlar</div>
-      <div class="msg-list" id="msgList">
-        <div style="font-size:12px;color:#94a3b8;">Henüz mesaj yok.</div>
+  <main class="tkm-chat-wrap">
+    <!-- Sipariş Özeti, Teslim Bilgisi, Onay ve İade -->
+    <section class="tkm-chat-card" id="orderSummaryCard">
+      <div class="tkm-order-top">
+        <div>
+          <h1 class="tkm-order-title" id="ordTitle">Sipariş Mesajlaşma Odası</h1>
+          <div class="tkm-order-sub" id="ordSub">Sipariş durumu ve emanet bilgisi yükleniyor...</div>
+        </div>
+        <span class="tkm-badge" id="ordBadge">Emanette Bekliyor</span>
       </div>
-      <div class="row">
-        <input type="text" id="msgInput" placeholder="Mesaj yaz..." />
-        <button type="button" onclick="sendItem()">Gönder</button>
-      </div>
-    </div>
-  </div>
 
+      <div class="tkm-secret-box" id="ordCredsBox">
+        <div><strong>Teslimat / Hesap Bilgisi:</strong> <span id="ordLogin">-</span></div>
+        <div style="margin-top:4px;"><strong>Şifre / Kod:</strong> <span id="ordPass">-</span></div>
+        <div style="margin-top:4px;" id="ordExtraRow"><strong>Detay:</strong> <span id="ordExtra">-</span></div>
+      </div>
+
+      <div class="tkm-actions-row" id="ordActionButtons">
+        <button type="button" class="tkm-btn tkm-btn-approve" id="btnApproveOrder" onclick="confirmOrderCompletion()">
+          ✓ Sorun Yok — Siparişi Onayla
+        </button>
+        <button type="button" class="tkm-btn tkm-btn-refund" id="btnRefundOrder" onclick="requestOrCompleteRefund()">
+          ↩ İade Et / İade Talebi
+        </button>
+      </div>
+
+      <div class="tkm-rating-box" id="ordRatingBox" style="display:none;">
+        <span><strong>İşlemi Puanla:</strong></span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="tkm-star-btn" onclick="rateOrder(5)">★ 5</button>
+          <button type="button" class="tkm-star-btn" onclick="rateOrder(4)">★ 4</button>
+          <button type="button" class="tkm-star-btn" onclick="rateOrder(3)">★ 3</button>
+          <button type="button" class="tkm-star-btn" onclick="rateOrder(2)">★ 2</button>
+          <button type="button" class="tkm-star-btn" onclick="rateOrder(1)">★ 1</button>
+        </div>
+      </div>
+
+      <div class="tkm-notice" id="ordNotice"></div>
+    </section>
+
+    <!-- Canlı Mesajlaşma Kutusu -->
+    <section class="tkm-chat-card">
+      <h2 class="tkm-order-title" style="font-size:15px;margin-bottom:10px;">💬 Alıcı &amp; Satıcı Mesajları</h2>
+      <div class="tkm-msg-stream" id="msgStream">
+        <div class="tkm-order-sub">Mesajlar yükleniyor...</div>
+      </div>
+      <div class="tkm-send-bar">
+        <input type="text" id="chatInput" placeholder="Mesaj yazın..." onkeydown="if(event.key==='Enter')sendMessage()" />
+        <button type="button" class="tkm-btn tkm-btn-send" onclick="sendMessage()">Gönder</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/tkm.js"></script>
   <script>
-    const STORE_KEY = "tkm_messages_box";
-    function readItems() {
-      try { return JSON.parse(localStorage.getItem(STORE_KEY) || "[]"); } catch (_) { return []; }
+    if (typeof mountPlayerokShell === "function") {
+      mountPlayerokShell("messages", "", true);
     }
-    function renderItems() {
-      const items = readItems();
-      const box = document.getElementById("msgList");
-      if (!items.length) {
-        box.innerHTML = `<div style="font-size:12px;color:#94a3b8;">Henüz mesaj yok.</div>`;
+
+    const params = new URLSearchParams(location.search);
+    const orderParam = (params.get("order") || "").trim();
+    const activeOrderId = orderParam || "genel-siparis";
+    let currentOrderRecord = null;
+
+    function getSbClient() {
+      if (window.tkmSb) return window.tkmSb;
+      if (window.supabase && typeof TKM_API !== "undefined") {
+        window.tkmSb = window.supabase.createClient(TKM_API.url, TKM_API.key, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+        return window.tkmSb;
+      }
+      return null;
+    }
+
+    function getCurrentSenderName() {
+      if (typeof getUser === "function") {
+        const u = getUser();
+        if (u && u.username && u.username !== "Myhman") return u.username;
+      }
+      return "Kullanıcı";
+    }
+
+    function setNotice(text, color = "#4ade80") {
+      const n = document.getElementById("ordNotice");
+      if (!n) return;
+      n.style.color = color;
+      n.textContent = text;
+    }
+
+    function renderOrderState(ord) {
+      currentOrderRecord = ord;
+      const badge = document.getElementById("ordBadge");
+      const titleEl = document.getElementById("ordTitle");
+      const subEl = document.getElementById("ordSub");
+      const ratingBox = document.getElementById("ordRatingBox");
+      const approveBtn = document.getElementById("btnApproveOrder");
+      const refundBtn = document.getElementById("btnRefundOrder");
+
+      if (!ord) {
+        titleEl.textContent = "Sipariş Mesajlaşma Odası";
+        subEl.textContent = "Sipariş seçilmedi; genel mesajlaşma açık.";
+        badge.className = "tkm-badge";
+        badge.textContent = "Mesajlaşma";
+        approveBtn.style.display = "none";
+        refundBtn.style.display = "none";
         return;
       }
-      box.innerHTML = items.map(m => `
-        <div class="bubble">
-          <div class="meta">${m.time}</div>
-          <div>${m.text}</div>
-        </div>
-      `).join("");
+
+      const moneyStr = typeof formatConvertedPrice === "function"
+        ? formatConvertedPrice(ord.price_tmt || 0)
+        : `${Number(ord.price_tmt || 0).toFixed(2)} TMT`;
+
+      titleEl.textContent = `${ord.product_title || "Sipariş"} (${ord.order_code || ord.id})`;
+      subEl.textContent = `Satıcı: ${ord.seller || "Serkanbey77"} • Tutar: ${moneyStr}`;
+
+      document.getElementById("ordLogin").textContent = ord.account_login || "Teslimat bekleniyor";
+      document.getElementById("ordPass").textContent = ord.account_password || "-";
+      document.getElementById("ordExtra").textContent = ord.account_extra || "Standart emanet teslimatı";
+
+      if (ord.refund_completed || ord.status === "refunded") {
+        badge.className = "tkm-badge refund";
+        badge.textContent = "İade Tamamlandı";
+        approveBtn.disabled = true;
+        refundBtn.disabled = true;
+        ratingBox.style.display = "none";
+      } else if (ord.buyer_confirmed || ord.status === "completed") {
+        badge.className = "tkm-badge ok";
+        badge.textContent = "Onaylandı • Ödeme Aktarıldı";
+        approveBtn.disabled = true;
+        refundBtn.disabled = true;
+        ratingBox.style.display = "flex";
+      } else if (ord.refund_requested) {
+        badge.className = "tkm-badge refund";
+        badge.textContent = "İade Talebi Açık";
+        ratingBox.style.display = "none";
+      } else {
+        badge.className = "tkm-badge";
+        badge.textContent = "Emanette Bekliyor";
+        ratingBox.style.display = "none";
+      }
+    }
+
+    async function loadOrderDetails() {
+      if (!orderParam) {
+        renderOrderState(null);
+        return;
+      }
+      const sb = getSbClient();
+      if (!sb) {
+        renderOrderState({ id: orderParam, order_code: orderParam, product_title: "Sipariş", price_tmt: 0 });
+        return;
+      }
+
+      try {
+        let query = sb.from("orders").select("*");
+        if (/^\d+$/.test(orderParam)) {
+          query = query.eq("id", Number(orderParam));
+        } else {
+          query = query.or(`order_code.eq.${orderParam},id.eq.${orderParam}`);
+        }
+        const { data, error } = await query.maybeSingle();
+        if (!error && data) {
+          renderOrderState(data);
+        } else {
+          renderOrderState({ id: orderParam, order_code: orderParam, product_title: "Sipariş", price_tmt: 0 });
+        }
+      } catch (_) {
+        renderOrderState({ id: orderParam, order_code: orderParam, product_title: "Sipariş", price_tmt: 0 });
+      }
+    }
+
+    function getLocalMessages() {
+      try {
+        return JSON.parse(localStorage.getItem("tkm_chat_" + activeOrderId) || "[]");
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveLocalMessages(rows) {
+      localStorage.setItem("tkm_chat_" + activeOrderId, JSON.stringify(rows));
+    }
+
+    async function loadMessages() {
+      const box = document.getElementById("msgStream");
+      const sb = getSbClient();
+      let messages = getLocalMessages();
+
+      if (sb) {
+        try {
+          const { data, error } = await sb
+            .from("order_messages")
+            .select("*")
+            .eq("order_id", activeOrderId)
+            .order("created_at", { ascending: true });
+          if (!error && Array.isArray(data) && data.length) {
+            messages = data.map(m => ({
+              sender: m.sender_name || "Kullanıcı",
+              text: m.message_text || "",
+              time: new Date(m.created_at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
+            }));
+            saveLocalMessages(messages);
+          }
+        } catch (_) {}
+      }
+
+      if (!messages.length) {
+        box.innerHTML = `<div class="tkm-order-sub">Henüz mesaj yok. Sorun varsa buradan yazışıp çözebilir, ardından sipariş onayını veya iadeyi verebilirsin.</div>`;
+        return;
+      }
+
+      const me = getCurrentSenderName();
+      box.innerHTML = messages.map(m => {
+        const mine = m.sender === me;
+        return `
+          <div class="tkm-bubble ${mine ? "mine" : ""}">
+            <div class="tkm-bubble-meta">${localEsc(m.sender)} • ${localEsc(m.time)}</div>
+            <div>${localEsc(m.text)}</div>
+          </div>
+        `;
+      }).join("");
       box.scrollTop = box.scrollHeight;
     }
-    function sendItem() {
-      const inp = document.getElementById("msgInput");
-      const text = inp.value.trim();
-      if (!text) return;
-      const items = readItems();
-      items.push({
-        text,
-        time: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
-      });
-      localStorage.setItem(STORE_KEY, JSON.stringify(items));
-      inp.value = "";
-      renderItems();
+
+    function localEsc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
-    renderItems();
+
+    async function sendMessage() {
+      const inp = document.getElementById("chatInput");
+      const text = (inp.value || "").trim();
+      if (!text) return;
+
+      const sender = getCurrentSenderName();
+      const timeStr = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+      const rows = getLocalMessages();
+      rows.push({ sender, text, time: timeStr });
+      saveLocalMessages(rows);
+      inp.value = "";
+      await loadMessages();
+
+      const sb = getSbClient();
+      if (sb) {
+        try {
+          await sb.from("order_messages").insert({
+            order_id: activeOrderId,
+            sender_name: sender,
+            message_text: text
+          });
+        } catch (_) {}
+      }
+    }
+
+    async function confirmOrderCompletion() {
+      if (!currentOrderRecord || !orderParam) return;
+      const sb = getSbClient();
+      const updated = {
+        ...currentOrderRecord,
+        buyer_confirmed: true,
+        status: "completed",
+        escrow_status: "released"
+      };
+      renderOrderState(updated);
+      setNotice("✓ Sipariş onaylandı! Emanetteki tutar satıcıya aktarıldı; işlemi puanlayabilirsin.", "#4ade80");
+
+      if (sb && currentOrderRecord.id) {
+        try {
+          await sb.from("orders").update({
+            buyer_confirmed: true,
+            status: "completed",
+            escrow_status: "released"
+          }).eq("id", currentOrderRecord.id);
+        } catch (_) {}
+      }
+    }
+
+    async function requestOrCompleteRefund() {
+      if (!currentOrderRecord || !orderParam) return;
+      const sb = getSbClient();
+      const updated = {
+        ...currentOrderRecord,
+        refund_requested: true,
+        refund_completed: true,
+        status: "refunded",
+        escrow_status: "refunded"
+      };
+      renderOrderState(updated);
+      setNotice("↩ İade işlemi kaydedildi; tutar alıcı bakiyesine iade edildi.", "#f87171");
+
+      if (sb && currentOrderRecord.id) {
+        try {
+          await sb.from("orders").update({
+            refund_requested: true,
+            refund_completed: true,
+            status: "refunded",
+            escrow_status: "refunded"
+          }).eq("id", currentOrderRecord.id);
+        } catch (_) {}
+      }
+    }
+
+    async function rateOrder(stars) {
+      setNotice(`★ ${stars}/5 puanın kaydedildi. Teşekkürler!`, "#fde047");
+      const sb = getSbClient();
+      if (sb && currentOrderRecord && currentOrderRecord.id) {
+        try {
+          await sb.from("orders").update({ buyer_rating: stars }).eq("id", currentOrderRecord.id);
+        } catch (_) {}
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      await loadOrderDetails();
+      await loadMessages();
+      setInterval(loadMessages, 3000);
+    });
   </script>
+  <script src="tracker.js"></script>
 </body>
 </html>
